@@ -154,7 +154,7 @@ describe('Content Credentials (validation via the CAI WebAssembly SDK)', () => {
     const { signed } = await signedPhoto();
     const v = await validateWithWasm(await loadSdk(), 'image/jpeg', signed);
     assert.equal(v.state, 'valid', v.codes.join(', '));
-    assert.equal(v.signer, 'ActionGuard Test Signer');
+    assert.equal(v.signer, 'SafetyCatch Test Signer');
     assert.ok(v.messages.includes(c2paText.validIntact));
     assert.ok(v.messages.includes(c2paText.validNoTrustList), 'must say the signer was not trust-checked');
   });
@@ -177,9 +177,9 @@ describe('Content Credentials (validation via the CAI WebAssembly SDK)', () => {
     const cc = r.contentCredentials;
     assert.ok(cc);
     assert.deepEqual(cc.problems, []);
-    assert.equal(signerDisplayName(cc), 'ActionGuard Test Signer');
-    assert.equal(cc.signer?.issuer.organization, 'ActionGuard Test CA');
-    assert.equal(cc.claimGenerator, 'ActionGuard Photo tests 0.1.0');
+    assert.equal(signerDisplayName(cc), 'SafetyCatch Test Signer');
+    assert.equal(cc.signer?.issuer.organization, 'SafetyCatch Test CA');
+    assert.equal(cc.claimGenerator, 'SafetyCatch Photo tests 0.1.0');
     assert.equal(cc.title, 'synthetic.jpg');
     assert.equal(cc.cameraCapture, true);
     assert.equal(cc.aiGenerated, false);
@@ -217,9 +217,9 @@ async function signedPhoto(): Promise<{ signed: Uint8Array }> {
   if (signedCache) return signedCache;
   installFileReaderSyncShim();
   const glue = await loadSdk();
-  const signer = await makeTestSigner('ActionGuard Test Signer');
+  const signer = await makeTestSigner('SafetyCatch Test Signer');
   const builder = glue.WasmBuilder.fromJson(
-    JSON.stringify({ claim_generator_info: [{ name: 'ActionGuard Photo tests', version: '0.1.0' }], title: 'synthetic.jpg', format: 'image/jpeg' }),
+    JSON.stringify({ claim_generator_info: [{ name: 'SafetyCatch Photo tests', version: '0.1.0' }], title: 'synthetic.jpg', format: 'image/jpeg' }),
   );
   builder.setIntent({ create: CAPTURE });
   const signed = await builder.sign(signer.definition, [], 'image/jpeg', new MemoryBlob(buildJpeg({ width: 64, height: 48 })));

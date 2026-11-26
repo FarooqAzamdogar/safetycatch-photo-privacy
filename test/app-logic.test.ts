@@ -166,7 +166,7 @@ describe('service worker policy and CSP', () => {
     assert.equal(classifyRequest('https://cdn.example/lib.js', o, 'GET', 'no-cors'), 'block');
     assert.equal(classifyRequest('https://app.example/upload', o, 'POST', 'cors'), 'block');
     assert.equal(classifyRequest('not a url', o, 'GET', 'cors'), 'block');
-    assert.deepEqual(staleCaches(['ag-photo-1', 'ag-photo-2', 'other'], [cacheName('2')]), ['ag-photo-1']);
+    assert.deepEqual(staleCaches(['safetycatch-photo-1', 'safetycatch-photo-2', 'other'], [cacheName('2')]), ['safetycatch-photo-1']);
   });
 
   it('keeps large add-ons in their own caches, stored on first use and kept across app updates', () => {
@@ -175,14 +175,14 @@ describe('service worker policy and CSP', () => {
       c2pa: { version: 'c1', files: ['./vendor/c2pa/c2pa_bg.wasm'] },
     };
     const map = addOnCaches(addOns, 'https://app.example/photo/sw.js');
-    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/mediapipe/vision_wasm_internal.wasm?v=2#x'), 'ag-photo-faces-f1');
-    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/c2pa/c2pa_bg.wasm'), 'ag-photo-c2pa-c1');
+    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/mediapipe/vision_wasm_internal.wasm?v=2#x'), 'safetycatch-photo-faces-f1');
+    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/c2pa/c2pa_bg.wasm'), 'safetycatch-photo-c2pa-c1');
     assert.equal(addOnCacheFor(map, 'https://app.example/photo/app.js'), undefined);
     assert.equal(addOnCacheFor(map, 'https://app.example/vendor/c2pa/c2pa_bg.wasm'), undefined, 'outside the app scope');
     // An app update keeps add-on caches whose files did not change and drops the rest.
     const keep = [cacheName('0.1.0-new'), ...map.values()];
-    const keys = ['ag-photo-0.1.0-old', 'ag-photo-0.1.0-new', 'ag-photo-faces-f1', 'ag-photo-faces-f0', 'ag-photo-c2pa-c1', 'other-app'];
-    assert.deepEqual(staleCaches(keys, keep), ['ag-photo-0.1.0-old', 'ag-photo-faces-f0']);
+    const keys = ['safetycatch-photo-0.1.0-old', 'safetycatch-photo-0.1.0-new', 'safetycatch-photo-faces-f1', 'safetycatch-photo-faces-f0', 'safetycatch-photo-c2pa-c1', 'other-app'];
+    assert.deepEqual(staleCaches(keys, keep), ['safetycatch-photo-0.1.0-old', 'safetycatch-photo-faces-f0']);
   });
 
   it('checks for WebAssembly SIMD before downloading the face finder', () => {

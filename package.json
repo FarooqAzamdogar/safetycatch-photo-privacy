@@ -1,7 +1,7 @@
 {
-  "name": "actionguard-photo",
+  "name": "safetycatch-photo-privacy",
   "version": "0.1.0",
-  "description": "ActionGuard Photo: see what your photos reveal, remove hidden information, and hide faces before sharing. Works offline.",
+  "description": "SafetyCatch Photo: see what your photos reveal, remove hidden information, and hide faces before sharing. Works offline.",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=22.18"
   },
   "bin": {
-    "ag-photo": "dist/cli/ag-photo.js"
+    "safetycatch-photo": "dist/cli/safetycatch-photo.js"
   },
   "files": [
     "dist/",
@@ -25,7 +25,7 @@
     "knip": "node scripts/knip.ts",
     "serve": "node scripts/serve.ts",
     "smoke": "node scripts/smoke-browser.ts",
-    "ag-photo": "node dist/cli/ag-photo.js",
+    "safetycatch-photo": "node dist/cli/safetycatch-photo.js",
     "demo-files": "node test/helpers/write-demo.ts"
   },
   "keywords": [

@@ -10,7 +10,7 @@
                       ^                    ^
         Node.js       |                    |      Browser
   +------------------------+     +------------------------------+
-  | src/cli  (ag-photo)    |     | src/app  (PWA)               |
+  | src/cli  (safetycatch-photo)    |     | src/app  (PWA)               |
   | files, folders, JSON   |     | UI, canvas, MediaPipe faces, |
   | c2pa-wasm from         |     | c2pa-wasm (lazy), service    |
   | node_modules           |     | worker, CSP                  |
@@ -137,7 +137,7 @@ regardless; the smoke test asserts that no request leaves the app's origin.
   [PERFORMANCE.md](PERFORMANCE.md) for measured sizes.
 - The service worker precaches only the core files. Each add-on is stored the
   first time it is used, in its own cache named after a hash of its files
-  (`ag-photo-faces-<hash>`, `ag-photo-c2pa-<hash>`), so it then works offline
+  (`safetycatch-photo-faces-<hash>`, `safetycatch-photo-c2pa-<hash>`), so it then works offline
   and survives app updates that do not change it. The page shows a one-time
   "downloaded (about N MB)" notice. The worker serves everything cache-first
   (storing a new copy while the page reads the response, so a 14 MB file is not

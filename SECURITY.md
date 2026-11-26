@@ -1,6 +1,6 @@
 # Security policy
 
-ActionGuard Photo reads untrusted files (photos from anywhere) and promises
+SafetyCatch Photo reads untrusted files (photos from anywhere) and promises
 that photos never leave the device. We take both seriously.
 
 ## Reporting a vulnerability
@@ -15,7 +15,7 @@ repository's **Security** tab and choose **Report a vulnerability**. Include:
   a network request, or bypasses the Content Security Policy),
 - steps or a small proof-of-concept file (synthetic files only, please: no
   real photos of people),
-- the version (`ag-photo --version` or the app footer) and your platform.
+- the version (`safetycatch-photo --version` or the app footer) and your platform.
 
 We aim to acknowledge reports within 7 days and to agree a disclosure date
 with you, normally within 90 days. We will credit you in the CHANGELOG unless

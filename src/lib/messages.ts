@@ -1,12 +1,12 @@
-// The single message catalog for ActionGuard Photo (library, CLI and PWA).
+// The single message catalog for SafetyCatch Photo (library, CLI and PWA).
 // English is the source language. Keep sentences short and plain: aim for a
 // 12-year-old's reading level, say what happened, why it matters, what to do.
 // Placeholders look like {name} and are filled by fmt().
 
 import type { FindingId, Severity } from './types.ts';
 
-const APP_NAME = 'ActionGuard Photo';
-export const CLI_NAME = 'ag-photo';
+const APP_NAME = 'SafetyCatch Photo';
+export const CLI_NAME = 'safetycatch-photo';
 
 /** Fills {placeholders}. Unknown placeholders are left as they are. */
 export function fmt(template: string, params: Readonly<Record<string, string | number>> = {}): string {

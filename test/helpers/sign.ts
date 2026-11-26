@@ -97,7 +97,7 @@ export interface TestSigner {
   ca: Uint8Array;
 }
 
-export async function makeTestSigner(org = 'ActionGuard Test Signer'): Promise<TestSigner> {
+export async function makeTestSigner(org = 'SafetyCatch Test Signer'): Promise<TestSigner> {
   const params = { name: 'ECDSA', namedCurve: 'P-256' } as const;
   const caKeys = (await subtle.generateKey(params, true, ['sign', 'verify'])) as CryptoKeyPair;
   const leafKeys = (await subtle.generateKey(params, true, ['sign', 'verify'])) as CryptoKeyPair;
@@ -105,10 +105,10 @@ export async function makeTestSigner(org = 'ActionGuard Test Signer'): Promise<T
   const leafSpki = new Uint8Array(await subtle.exportKey('spki', leafKeys.publicKey));
   const caSki = new Uint8Array(await subtle.digest('SHA-1', caSpki));
   const leafSki = new Uint8Array(await subtle.digest('SHA-1', leafSpki));
-  const caName = { CN: 'ActionGuard Test Root CA', O: 'ActionGuard Test CA', C: 'XX' };
+  const caName = { CN: 'SafetyCatch Test Root CA', O: 'SafetyCatch Test CA', C: 'XX' };
   const ca = await makeCert({ subject: caName, issuer: caName, spki: caSpki, signWith: caKeys.privateKey, serial: 1, isCa: true, ski: caSki });
   const leaf = await makeCert({
-    subject: { CN: 'ActionGuard Test Signing Cert', O: org, C: 'XX' },
+    subject: { CN: 'SafetyCatch Test Signing Cert', O: org, C: 'XX' },
     issuer: caName,
     spki: leafSpki,
     signWith: caKeys.privateKey,

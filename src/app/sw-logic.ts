@@ -18,7 +18,7 @@ export function classifyRequest(url: string, appOrigin: string, method: string, 
   return 'cache-first';
 }
 
-const CACHE_PREFIX = 'ag-photo-';
+const CACHE_PREFIX = 'safetycatch-photo-';
 
 export function cacheName(version: string): string {
   return `${CACHE_PREFIX}${version}`;

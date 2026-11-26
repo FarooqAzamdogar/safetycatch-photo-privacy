@@ -1,6 +1,6 @@
 // Public types shared by the library, the CLI and the PWA.
 
-/** ActionGuard-wide severity scale. */
+/** SafetyCatch-wide severity scale. */
 export type Severity = 'safe' | 'low' | 'medium' | 'high' | 'critical';
 
 const SEVERITY_ORDER: readonly Severity[] = ['safe', 'low', 'medium', 'high', 'critical'];

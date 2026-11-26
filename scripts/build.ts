@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   await build({
     absWorkingDir: ROOT,
     entryPoints: ['src/cli/main.ts'],
-    outfile: path.join(CLI, 'ag-photo.js'),
+    outfile: path.join(CLI, 'safetycatch-photo.js'),
     bundle: true,
     platform: 'node',
     format: 'esm',
@@ -257,10 +257,10 @@ async function main(): Promise<void> {
     for (const f of list) n += (await stat(path.join(APP, f))).size;
     return `${(n / 1024 / 1024).toFixed(2)} MiB`;
   };
-  console.log(`Built ActionGuard Photo ${version} in ${Date.now() - t0} ms`);
+  console.log(`Built SafetyCatch Photo ${version} in ${Date.now() - t0} ms`);
   console.log(`  dist/app: ${core.length} core files, precached (${await bytes(core)})`);
   console.log(`  add-ons, stored on first use: face finder ${await bytes(addOnFiles.faces)}, credential checker ${await bytes(addOnFiles.c2pa)}`);
-  console.log(`  dist/cli/ag-photo.js`);
+  console.log(`  dist/cli/safetycatch-photo.js`);
 }
 
 main().catch((e: unknown) => {

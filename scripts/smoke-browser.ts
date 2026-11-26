@@ -73,7 +73,7 @@ async function main(): Promise<void> {
     results.push({ name, ok, detail });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   };
-  const browser = await launchBrowser('ag-photo-smoke-', ['--enable-unsafe-swiftshader']);
+  const browser = await launchBrowser('safetycatch-photo-smoke-', ['--enable-unsafe-swiftshader']);
   let server: RunningServer | null = null;
   let conn: Cdp | null = null;
   try {
@@ -148,7 +148,7 @@ async function main(): Promise<void> {
 
     // 1. Online first visit: the service worker installs and stores the core app only.
     await load(() => s('Page.navigate', { url: appUrl }));
-    check('page loads', await waitFor(`document.querySelector('h1')?.textContent === 'ActionGuard Photo'`));
+    check('page loads', await waitFor(`document.querySelector('h1')?.textContent === 'SafetyCatch Photo'`));
     const swReady = await evaluate<boolean>(`navigator.serviceWorker.ready.then((r) => !!r.active)`);
     check('service worker installed', swReady);
     await waitFor('navigator.serviceWorker.controller', 15000);
@@ -177,7 +177,7 @@ async function main(): Promise<void> {
     let addOns: string[] = [];
     const storedBy = Date.now() + 30000;
     while (Date.now() < storedBy) {
-      addOns = (await stored()).filter((e) => /^ag-photo-(faces|c2pa)-/.test(e));
+      addOns = (await stored()).filter((e) => /^safetycatch-photo-(faces|c2pa)-/.test(e));
       if (want.every((w) => addOns.some((e) => e.endsWith(w)))) break;
       await sleep(250);
     }
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
     server = null;
     const offlineFrom = cdp.events.length;
     await load(() => s('Page.reload', { ignoreCache: false }));
-    check('works offline after the server is gone', await waitFor(`document.querySelector('h1')?.textContent === 'ActionGuard Photo'`, 15000));
+    check('works offline after the server is gone', await waitFor(`document.querySelector('h1')?.textContent === 'SafetyCatch Photo'`, 15000));
     check('page is controlled by the service worker', await evaluate<boolean>(`Boolean(navigator.serviceWorker.controller)`));
     await watchNotices();
 

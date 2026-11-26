@@ -102,7 +102,7 @@ export interface HeadlessBrowser {
   close(): Promise<string[]>;
 }
 
-/** `prefix` names this project's temporary folders, for example "ag-photo-smoke-". */
+/** `prefix` names this project's temporary folders, for example "safetycatch-photo-smoke-". */
 export async function launchBrowser(prefix: string, extraArgs: readonly string[] = []): Promise<HeadlessBrowser> {
   const browserPath = findBrowser();
   const exeNames = [path.basename(browserPath), 'chrome.exe', 'msedge.exe'];

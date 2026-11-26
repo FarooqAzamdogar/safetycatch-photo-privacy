@@ -1,4 +1,4 @@
-// Command-line argument parsing for ag-photo (no dependencies).
+// Command-line argument parsing for safetycatch-photo (no dependencies).
 
 import { CLI_NAME, cliText, fmt } from '../lib/messages.ts';
 

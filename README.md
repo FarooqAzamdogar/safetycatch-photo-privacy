@@ -1,15 +1,15 @@
-# ActionGuard Photo
+# SafetyCatch Photo
 
 **Share photos safely.** See what a photo secretly reveals, remove that hidden
 information, cover faces and other private parts of the picture, and check a
 photo's Content Credentials. Everything happens on your device. It works
 offline.
 
-ActionGuard Photo is the "share photos safely" tool of the ActionGuard suite.
+SafetyCatch Photo is the "share photos safely" tool of the SafetyCatch suite.
 It comes as:
 
 - an **installable web app (PWA)** for phones and computers, and
-- a **command-line tool**, `ag-photo`, for batches and folders.
+- a **command-line tool**, `safetycatch-photo`, for batches and folders.
 
 Both use the same small library (`src/lib/`), written in TypeScript with
 parsers we wrote ourselves and test heavily against broken and hostile files.
@@ -85,7 +85,7 @@ each of them once while you are online.
 - **iPhone / iPad (Safari):** open the app, tap **Share** (the square with an
   arrow), then **Add to Home Screen**, then **Add**.
 - **Windows, macOS, Linux (Chrome or Edge):** click the install icon in the
-  address bar, or menu → *Install ActionGuard Photo*.
+  address bar, or menu → *Install SafetyCatch Photo*.
 
 ### Run the app locally
 
@@ -101,20 +101,20 @@ security headers (Content-Security-Policy etc.) on hosts that read that file
 (Netlify, Cloudflare Pages); on other hosts, copy those headers into the host's
 settings. The same policy is also in the page's `<meta>` tag.
 
-## Using the command line (`ag-photo`)
+## Using the command line (`safetycatch-photo`)
 
 Needs Node.js 22.18 or newer. After `pnpm install --frozen-lockfile && pnpm run build`:
 
 ```sh
-node dist/cli/ag-photo.js inspect photo.jpg                 # what does it reveal?
-node dist/cli/ag-photo.js inspect --json photos/ > report.json
-node dist/cli/ag-photo.js strip photo.jpg                   # writes photo.clean.jpg
-node dist/cli/ag-photo.js strip -r -o cleaned/ photos/      # whole folder tree
-node dist/cli/ag-photo.js strip --rename -o out/ *.jpg      # out/photo-001.jpg, ...
-node dist/cli/ag-photo.js verify cleaned/                   # exit code 1 if anything is left
+node dist/cli/safetycatch-photo.js inspect photo.jpg                 # what does it reveal?
+node dist/cli/safetycatch-photo.js inspect --json photos/ > report.json
+node dist/cli/safetycatch-photo.js strip photo.jpg                   # writes photo.clean.jpg
+node dist/cli/safetycatch-photo.js strip -r -o cleaned/ photos/      # whole folder tree
+node dist/cli/safetycatch-photo.js strip --rename -o out/ *.jpg      # out/photo-001.jpg, ...
+node dist/cli/safetycatch-photo.js verify cleaned/                   # exit code 1 if anything is left
 ```
 
-(`npm link` or `npm install -g .` makes the `ag-photo` command available directly.)
+(`npm link` or `npm install -g .` makes the `safetycatch-photo` command available directly.)
 
 | Command | What it does |
 |---|---|
@@ -287,4 +287,4 @@ Project files: [ROADMAP](ROADMAP.md) · [THREAT_MODEL](THREAT_MODEL.md) ·
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Copyright 2026 The ActionGuard Authors.
+Copyright 2026 The SafetyCatch Authors.

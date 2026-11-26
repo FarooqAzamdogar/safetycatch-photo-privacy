@@ -18,7 +18,7 @@ import { richExif } from './helpers/tiff.ts';
 import { buildWebp, riffChunk } from './helpers/webp.ts';
 import { richXmp } from './helpers/xmp.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'ag-photo-cli-'));
+const root = mkdtempSync(path.join(tmpdir(), 'safetycatch-photo-cli-'));
 after(() => rmSync(root, { recursive: true, force: true }));
 
 function capture(): { io: { out: (s: string) => void; err: (s: string) => void }; out: string[]; err: string[] } {
@@ -37,7 +37,7 @@ function makeDir(name: string): string {
   return d;
 }
 
-describe('ag-photo arguments', () => {
+describe('safetycatch-photo arguments', () => {
   it('parses commands, flags and option values', () => {
     const o = parseArgs(['strip', 'a.jpg', '-o', 'out', '--keep-icc', '--drop-orientation', '--rename', '--force', '-r', '--json', 'b.png']);
     assert.equal(o.command, 'strip');
@@ -74,7 +74,7 @@ describe('ag-photo arguments', () => {
   });
 });
 
-describe('ag-photo commands', () => {
+describe('safetycatch-photo commands', () => {
   it('inspect explains findings in plain language with severity words', async () => {
     const d = makeDir('inspect');
     const file = path.join(d, 'photo.jpg');
@@ -86,7 +86,7 @@ describe('ag-photo commands', () => {
     assert.match(text, /\[HIGH\] +Shows where the photo was taken/);
     assert.match(text, /48\.85837, 2\.29448/);
     assert.match(text, /Contains a hidden preview picture/);
-    assert.match(text, /ag-photo strip/);
+    assert.match(text, /safetycatch-photo strip/);
   });
 
   it('inspect --json is machine-readable and contains no raw bytes', async () => {
@@ -190,7 +190,7 @@ describe('ag-photo commands', () => {
     const main = path.join(import.meta.dirname, '..', 'src', 'cli', 'main.ts');
     const v = spawnSync(process.execPath, [main, '--version'], { encoding: 'utf8' });
     assert.equal(v.status, 0);
-    assert.equal(v.stdout.trim(), `ag-photo ${VERSION}`);
+    assert.equal(v.stdout.trim(), `safetycatch-photo ${VERSION}`);
     const bad = spawnSync(process.execPath, [main, 'explode'], { encoding: 'utf8' });
     assert.equal(bad.status, 2);
     const help = spawnSync(process.execPath, [main], { encoding: 'utf8' });

@@ -1,6 +1,6 @@
 # Roadmap
 
-ActionGuard Photo 0.1.0 inspects, cleans and verifies JPEG/PNG/WebP losslessly,
+SafetyCatch Photo 0.1.0 inspects, cleans and verifies JPEG/PNG/WebP losslessly,
 explains HEIC/AVIF, redacts faces and areas irreversibly, and checks Content
 Credentials offline. This is what comes next.
 
@@ -57,7 +57,7 @@ Credentials offline. This is what comes next.
 |---|---|---|---|
 | [ExifCleaner](https://github.com/szTheory/exifcleaner) (MIT, Electron + ExifTool, active Nov 2026) | Desktop drag-and-drop cleaner, batch, verifies cleaned files before overwriting (v4.8), optional "preserve orientation", 25 languages | Runs in the browser and on phones (PWA) plus a CLI; no ExifTool/Perl; our own lossless parsers; allow-list `verify`; redaction; Content Credentials | Verify after cleaning (done). Orientation handling (done, by default). Many languages (roadmap). We deliberately do **not** copy original file timestamps, which can reveal when a photo was taken. |
 | [Scrambled Exif](https://gitlab.com/juanitobananas/scrambled-exif) (GPL-3.0, Android, active Oct 2026) | Removes metadata from the share sheet and renames files; the author warns users not to rely on it blindly | Cross-platform PWA + CLI; explains *what* is removed first; verifies after cleaning | Plain file names (done: app default, CLI `--rename`). Share-sheet flow (roadmap: share target). Honest warnings (done: Limitations). |
-| [mat2](https://github.com/jvoisin/mat2) (LGPL-3.0, Python) | Broad-format cleaner (images, audio, office, PDF); "lightweight" mode keeps data intact but may leave metadata; warns that an empty `--show` does not prove a file is clean | Focus on photos; lossless by default and redraw only when needed; our `verify` addresses the same warning with an allow-list instead of a block-list | Separate "lossless" and "redraw" paths (done). Office/PDF belong to other ActionGuard tools. |
+| [mat2](https://github.com/jvoisin/mat2) (LGPL-3.0, Python) | Broad-format cleaner (images, audio, office, PDF); "lightweight" mode keeps data intact but may leave metadata; warns that an empty `--show` does not prove a file is clean | Focus on photos; lossless by default and redraw only when needed; our `verify` addresses the same warning with an allow-list instead of a block-list | Separate "lossless" and "redraw" paths (done). Office/PDF belong to other SafetyCatch tools. |
 | [Image Scrubber](https://github.com/everestpipkin/image-scrubber) (MIT, web, last commit 2020) | Protest-photo anonymizer: paint tool and "blur" with pixel shuffling and noise; offline by airplane mode or by downloading the files; scales images over 2500 px down | Real offline install (service worker), automatic face finding, solid-fill default, no downscaling for lossless cleaning, Content Credentials | Its author also recommends solid paint over blur for sensitive details (we agree and made it the default). Freehand brush (roadmap). |
 | [ObscuraCam](https://github.com/guardianproject/ObscuraCam) (GPL-3.0, Android, stale) | Camera/editor with face detection and pixelate/redact modes for photos and video | Web-based, works on iPhone too, metadata explanation and verification, credentials | Video redaction and capture-time privacy (roadmap). |
 

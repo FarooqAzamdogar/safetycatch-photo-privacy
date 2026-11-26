@@ -1,4 +1,4 @@
-// Entry point for the `ag-photo` command (bundled to dist/cli/ag-photo.js).
+// Entry point for the `safetycatch-photo` command (bundled to dist/cli/safetycatch-photo.js).
 
 import { run } from './run.ts';
 

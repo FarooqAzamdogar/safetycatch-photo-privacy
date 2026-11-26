@@ -1,4 +1,4 @@
-// ActionGuard Photo PWA entry point.
+// SafetyCatch Photo PWA entry point.
 
 import { appText, fmt } from '../lib/messages.ts';
 import { VERSION } from '../version.ts';

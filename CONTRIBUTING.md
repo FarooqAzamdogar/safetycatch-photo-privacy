@@ -1,4 +1,4 @@
-# Contributing to ActionGuard Photo
+# Contributing to SafetyCatch Photo
 
 Thank you for helping people share photos safely. Please read
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first. Security issues go through
@@ -19,17 +19,17 @@ pnpm run check      # typecheck + tests + build; must pass before you open a PR
 |---|---|
 | `pnpm run typecheck` | `tsc --noEmit` for the app, CLI and library, plus the service worker config |
 | `pnpm test` | `node --test "test/**/*.test.ts"` |
-| `pnpm run build` | writes `dist/app` (PWA) and `dist/cli/ag-photo.js` |
+| `pnpm run build` | writes `dist/app` (PWA) and `dist/cli/safetycatch-photo.js` |
 | `pnpm run serve` | serves `dist/app` on http://localhost:8080 |
 | `pnpm run smoke` | end-to-end test of the built app in headless Chrome/Edge (optional; set `CHROME_PATH` if needed). It always closes the browser and deletes its temporary profile; never run two at once |
 | `pnpm run knip` | finds unused files, exports and dependencies (Knip 6 via `pnpm dlx`; CI runs it on Linux) |
-| `pnpm run ag-photo -- <args>` | runs the built CLI |
+| `pnpm run safetycatch-photo -- <args>` | runs the built CLI |
 
 ## Layout
 
 ```
 src/lib/      shared library (pure: no Node APIs; runs in browsers and Node)
-src/cli/      ag-photo command-line tool (Node)
+src/cli/      safetycatch-photo command-line tool (Node)
 src/app/      PWA (vanilla TypeScript + CSS), service worker, CSP
 assets/models the bundled face model (with its checksum and license record)
 scripts/      build, icon drawing, dev server, browser smoke test

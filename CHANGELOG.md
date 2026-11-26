@@ -59,7 +59,7 @@ All notable changes to this project are documented here. The format follows
   serial numbers, owner, maker notes, IFD1 thumbnails), XMP (namespace-aware
   linear tokenizer), IPTC/Photoshop resources, ICC profiles, JUMBF, CBOR,
   X.509 (DER) and C2PA manifest stores.
-- `inspect`: plain-language findings with ActionGuard severities, including
+- `inspect`: plain-language findings with SafetyCatch severities, including
   GPS coordinates, hidden preview pictures, people tags, Motion Photo video,
   depth maps, AI generation settings and Content Credentials. Fails safe:
   damaged or unsupported files are never reported as "safe".
@@ -70,7 +70,7 @@ All notable changes to this project are documented here. The format follows
   orientation note / ICC when allowed) remains.
 - Content Credentials checking with the official CAI WebAssembly SDK
   (`@contentauth/c2pa-wasm` 0.15.2), offline, with honest wording.
-- CLI `ag-photo` with `inspect`, `strip`, `verify`, `--json`, folders,
+- CLI `safetycatch-photo` with `inspect`, `strip`, `verify`, `--json`, folders,
   recursion, `--rename`, safe output naming and exit codes.
 - Installable offline PWA: pick/drop photos, "What this photo reveals",
   hidden preview display, on-device face detection (MediaPipe Tasks Vision +

@@ -1,4 +1,4 @@
-// The ag-photo command-line tool. `run` returns an exit code so it can be
+// The safetycatch-photo command-line tool. `run` returns an exit code so it can be
 // tested in-process:
 //   0 = success, 1 = some files failed (unreadable, not cleaned, not clean), 2 = usage error.
 
@@ -23,7 +23,7 @@ export interface Io {
   err(text: string): void;
 }
 
-/** ag-photo never uses the network. Make sure no dependency can either. */
+/** safetycatch-photo never uses the network. Make sure no dependency can either. */
 function disableNetwork(): void {
   const blocked = (): Promise<never> => Promise.reject(new TypeError(`${CLI_NAME} does not use the network`));
   Object.defineProperty(globalThis, 'fetch', { value: blocked, configurable: true, writable: true });

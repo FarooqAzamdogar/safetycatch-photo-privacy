@@ -54,12 +54,12 @@ screen grew by 1.2 KiB for the download notices and the SIMD check.
 
 Earlier smoke runs could leave headless browsers and locked profile folders in `%TEMP%`.
 `scripts/browser.ts` now asks the browser to quit, then kills every browser process
-whose command line names the run's temporary profile (`ag-photo-smoke-*`;
+whose command line names the run's temporary profile (`safetycatch-photo-smoke-*`;
 `taskkill /T /F` on Windows, the process group elsewhere) and deletes the folder with
 retries, on success, failure, an exception or Ctrl+C; the next run also removes
 leftovers of a run that was killed outright. Verified on 2026-11-26 after a passing run,
 a thrown error, a simulated Ctrl+C and a hard kill of Node: no browser process with the
-profile on its command line and no `ag-photo-smoke-*` folder was left.
+profile on its command line and no `safetycatch-photo-smoke-*` folder was left.
 
 ## Reproduce
 
