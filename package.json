@@ -1,0 +1,47 @@
+{
+  "name": "actionguard-photo",
+  "version": "0.1.0",
+  "description": "ActionGuard Photo: see what your photos reveal, remove hidden information, and hide faces before sharing. Works offline.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "ag-photo": "dist/cli/ag-photo.js"
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "build": "node scripts/build.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "serve": "node scripts/serve.ts",
+    "smoke": "node scripts/smoke-browser.ts",
+    "ag-photo": "node dist/cli/ag-photo.js",
+    "demo-files": "node test/helpers/write-demo.ts"
+  },
+  "keywords": [
+    "privacy",
+    "exif",
+    "metadata",
+    "redaction",
+    "c2pa",
+    "pwa"
+  ],
+  "dependencies": {
+    "@contentauth/c2pa-wasm": "0.15.2",
+    "@mediapipe/tasks-vision": "1.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

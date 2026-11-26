@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+# local test output
+test-output/
+*.clean.jpg
+*.clean.jpeg
+*.clean.png
+*.clean.webp

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b5d5b">
+  <meta name="description" content="{{appText.tagline}}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{appText.shortName}}">
+  <title>{{appText.title}}</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{appText.skipLink}}</a>
+  <header class="site-header">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="40" height="40">
+      <h1>{{appText.title}}</h1>
+    </div>
+    <p class="tagline">{{appText.tagline}}</p>
+  </header>
+  <main id="main">
+    <section class="picker" aria-labelledby="pick-title">
+      <h2 id="pick-title" class="visually-hidden">{{appText.pickTitle}}</h2>
+      <div id="dropzone" class="dropzone" role="group" aria-label="{{appText.dropLabel}}">
+        <button id="pick-button" type="button" class="button primary large">{{appText.pickButton}}</button>
+        <p class="drop-hint">{{appText.dropHint}}</p>
+        <input id="file-input" class="visually-hidden" type="file" accept="image/*,.heic,.heif,.avif" multiple tabindex="-1" aria-hidden="true">
+      </div>
+      <p class="privacy">{{appText.privacyNote}}</p>
+    </section>
+    <section id="photos" class="photos" aria-label="{{appText.photosLabel}}"></section>
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">{{appText.aboutHeading}}</h2>
+      <p>{{appText.aboutIntro}}</p>
+      <h3>{{appText.aboutLimitsHeading}}</h3>
+      <ul>
+        <li>{{appText.aboutLimits1}}</li>
+        <li>{{appText.aboutLimits2}}</li>
+        <li>{{appText.aboutLimits3}}</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>{{appText.networkNote}}</p>
+    <p><span id="offline-status"></span> <span id="version"></span> · {{appText.footerLicense}}</p>
+  </footer>
+  <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">{{appText.noscript}}</p></noscript>
+</body>
+</html>
