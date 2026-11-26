@@ -45,8 +45,8 @@ export interface JpegStructure {
   warnings: string[];
 }
 
-export const XMP_SIGNATURE = 'http://ns.adobe.com/xap/1.0/\0';
-export const XMP_EXT_SIGNATURE = 'http://ns.adobe.com/xmp/extension/\0';
+const XMP_SIGNATURE = 'http://ns.adobe.com/xap/1.0/\0';
+const XMP_EXT_SIGNATURE = 'http://ns.adobe.com/xmp/extension/\0';
 const ICC_SIGNATURE = 'ICC_PROFILE\0';
 const PHOTOSHOP_SIGNATURE = 'Photoshop 3.0\0';
 const MAX_SEGMENTS = 100_000;
@@ -137,7 +137,7 @@ export interface SegmentInfo {
   container: string;
 }
 
-export function containerName(marker: number): string {
+function containerName(marker: number): string {
   if (marker === ECS) return 'picture data';
   if (marker >= 0xe0 && marker <= 0xef) return `APP${marker - 0xe0}`;
   if (marker === 0xfe) return 'COM';
@@ -337,7 +337,7 @@ function exifApp1(tiff: Uint8Array): Uint8Array {
 }
 
 /** Orientation (1-8) from the first readable EXIF block, or null. */
-export function jpegOrientation(b: Uint8Array, s: JpegStructure): number | null {
+function jpegOrientation(b: Uint8Array, s: JpegStructure): number | null {
   for (const seg of s.segments) {
     if (classifySegment(b, seg).kind !== 'exif') continue;
     try {

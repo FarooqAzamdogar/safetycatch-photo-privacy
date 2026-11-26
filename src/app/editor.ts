@@ -18,7 +18,8 @@ import {
 } from '../lib/rects.ts';
 import type { Rect, RedactStyle } from '../lib/redact.ts';
 import { announce, clear, h, uid } from './dom.ts';
-import { findFaces } from './faces.ts';
+import { addOnMegabytes } from './addons.ts';
+import { faceFinderNeedsDownload, findFaces } from './faces.ts';
 import type { LoadedImage } from './image-io.ts';
 
 const DISPLAY_MAX_SIDE = 1600;
@@ -248,10 +249,13 @@ export class RedactionEditor {
   private async detectFaces(): Promise<void> {
     this.findButton.disabled = true;
     this.status.textContent = appText.findingFaces;
+    let download = false;
     try {
+      download = await faceFinderNeedsDownload();
+      if (download) this.status.textContent = fmt(appText.findingFacesDownload, { size: addOnMegabytes('faces') });
       const faces = await findFaces(this.image.img, this.image.width, this.image.height);
       if (faces === null) {
-        this.status.textContent = appText.facesUnavailable;
+        this.status.textContent = download ? appText.facesDownloadFailed : appText.facesUnavailable;
       } else if (faces.length === 0) {
         this.status.textContent = appText.noFacesFound;
       } else {

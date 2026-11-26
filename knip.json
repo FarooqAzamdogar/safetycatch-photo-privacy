@@ -1,0 +1,5 @@
+{
+  "entry": ["src/app/main.ts", "src/app/sw.ts", "src/cli/main.ts"],
+  "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+  "ignoreBinaries": ["taskkill.exe"]
+}

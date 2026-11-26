@@ -14,7 +14,9 @@
     "noEmit": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "noImplicitReturns": true
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "files": ["src/app/sw.ts"]
 }

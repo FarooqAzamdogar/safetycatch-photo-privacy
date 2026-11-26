@@ -4,7 +4,7 @@
 import { deflateSync } from 'node:zlib';
 import { crc32 } from '../src/lib/crc32.ts';
 
-export const BRAND = { r: 0x0b, g: 0x5d, b: 0x5b };
+const BRAND = { r: 0x0b, g: 0x5d, b: 0x5b };
 
 export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <rect width="100" height="100" rx="22" fill="#0b5d5b"/>

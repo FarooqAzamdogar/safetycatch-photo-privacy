@@ -3,7 +3,7 @@
 /** ActionGuard-wide severity scale. */
 export type Severity = 'safe' | 'low' | 'medium' | 'high' | 'critical';
 
-export const SEVERITY_ORDER: readonly Severity[] = ['safe', 'low', 'medium', 'high', 'critical'];
+const SEVERITY_ORDER: readonly Severity[] = ['safe', 'low', 'medium', 'high', 'critical'];
 
 export function severityRank(s: Severity): number {
   return SEVERITY_ORDER.indexOf(s);
@@ -39,7 +39,7 @@ export type BlockKind =
   | 'unknown';
 
 /** One metadata segment, chunk or box found in a file. */
-export interface MetadataBlock {
+interface MetadataBlock {
   kind: BlockKind;
   /** Container-level name, e.g. "APP1", "eXIf", "EXIF", "XMP ". */
   container: string;
@@ -97,7 +97,7 @@ export interface CertificateName {
   country?: string;
 }
 
-export interface C2paSigner {
+interface C2paSigner {
   subject: CertificateName;
   issuer: CertificateName;
   notBefore?: string;
@@ -168,7 +168,7 @@ export interface Finding {
   removable: boolean;
 }
 
-export interface Dimensions {
+interface Dimensions {
   width: number;
   height: number;
 }

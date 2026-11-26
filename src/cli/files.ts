@@ -3,7 +3,7 @@
 import { lstat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-export const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.webp', '.heic', '.heif', '.avif']);
+const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.webp', '.heic', '.heif', '.avif']);
 
 export interface InputFile {
   /** Path as found. */

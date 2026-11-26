@@ -10,6 +10,22 @@ export interface Detection extends Rect {
   score: number;
 }
 
+/**
+ * A 31-byte WebAssembly module whose only function returns a SIMD (v128)
+ * value. Engines without WebAssembly SIMD reject it. MediaPipe 1.2 ships only
+ * SIMD builds of the face finder (Chrome and Edge 91+, Firefox 89+, Safari and
+ * iOS 16.4+), so checking first avoids a download that could not run.
+ */
+const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+
+export function supportsWasmSimd(wasm: Pick<typeof WebAssembly, 'validate'> | undefined = globalThis.WebAssembly): boolean {
+  try {
+    return wasm !== undefined && wasm.validate(SIMD_PROBE);
+  } catch {
+    return false;
+  }
+}
+
 /** n × n overlapping tiles covering the image (n = 1 is the whole image). */
 export function tileGrid(width: number, height: number, n: number, overlap = 0.25): Rect[] {
   if (n <= 1) return [{ x: 0, y: 0, width, height }];

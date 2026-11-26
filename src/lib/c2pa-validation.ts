@@ -9,7 +9,7 @@
 
 import { c2paText } from './messages.ts';
 
-export type C2paValidationState =
+type C2paValidationState =
   /** Signature and hashes check out (signer not checked against a trust list). */
   | 'valid'
   /** The picture changed after signing (hash mismatch). */
@@ -35,7 +35,7 @@ export interface C2paValidation {
   codes: string[];
 }
 
-export interface C2paWasmReader {
+interface C2paWasmReader {
   json(): string;
   free(): void;
 }
@@ -47,7 +47,7 @@ export interface C2paWasmModule {
 }
 
 /** Read-only, offline settings for c2pa-rs. */
-export const C2PA_READ_SETTINGS = JSON.stringify({
+const C2PA_READ_SETTINGS = JSON.stringify({
   verify: {
     verify_trust: false,
     verify_timestamp_trust: false,

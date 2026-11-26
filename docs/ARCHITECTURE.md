@@ -130,13 +130,27 @@ regardless; the smoke test asserts that no request leaves the app's origin.
 - `index.html` is a template filled from the message catalog at build time;
   the CSP is defined once in `src/app/csp.ts` and used for the `<meta>` tag,
   `_headers` and the dev server.
-- Code-split bundle: the core app is about 0.3 MB; face detection and C2PA
-  chunks load on demand.
-- The service worker precaches the core files (must succeed) and the large
-  add-ons (best effort, also cached on first use), serves everything
-  cache-first, answers navigations with the cached `index.html`, and refuses
-  all cross-origin and non-GET requests. The cache name includes a hash of all
-  shipped files, so updates replace old caches.
+- Code-split bundle: the core app is about 0.14 MB (9 files, about 53 KiB
+  with Brotli). Two add-ons load on demand: the face finder (MediaPipe chunk,
+  loader script, WebAssembly and BlazeFace model, about 15 MB) and the C2PA
+  checker (chunk and WebAssembly, about 9 MB). See
+  [PERFORMANCE.md](PERFORMANCE.md) for measured sizes.
+- The service worker precaches only the core files. Each add-on is stored the
+  first time it is used, in its own cache named after a hash of its files
+  (`ag-photo-faces-<hash>`, `ag-photo-c2pa-<hash>`), so it then works offline
+  and survives app updates that do not change it. The page shows a one-time
+  "downloaded (about N MB)" notice. The worker serves everything cache-first
+  (storing a new copy while the page reads the response, so a 14 MB file is not
+  held in memory twice), answers navigations with the cached `index.html`, and
+  refuses all cross-origin and non-GET requests. The core cache name includes
+  a hash of all shipped files, so updates replace old caches. The build fails
+  if a file under `vendor/` or `models/` belongs to no add-on, or if app code
+  ends up in an add-on chunk.
+- MediaPipe 1.2 ships two WebAssembly builds that differ only in how the
+  loader starts (classic script or ES module); both need WebAssembly SIMD, and
+  only the classic one is copied. Before downloading the face finder the app
+  checks for SIMD with a 31-byte test module, so browsers without it (Safari
+  before 16.4) do not download 15 MB they cannot run.
 
 ## CLI
 
@@ -152,6 +166,12 @@ verified. `fetch` is replaced with a rejecting stub at start-up.
   tables), PNG (zlib), WebP (VP8L 1×1), TIFF/EXIF builder, XMP, IPTC, ICC,
   CBOR/DER/JUMBF builders, a signed C2PA photo, and a drawn cartoon face.
 - `scripts/smoke-browser.ts` drives headless Chrome over the DevTools
-  Protocol: install, go offline by stopping the server, pick photos, check
-  findings, orientation, lossless and redacted outputs, face detection on a
-  drawn face, C2PA validation, zero foreign requests and zero CSP violations.
+  Protocol: install (core files only), first use of the face finder and the
+  C2PA checker while online (one-time notice, add-on caches filled), go
+  offline by stopping the server, pick photos, check findings, orientation,
+  lossless and redacted outputs, face detection on a drawn face, C2PA
+  validation from the offline cache, zero foreign requests and zero CSP
+  violations. `scripts/browser.ts` starts the browser with a temporary
+  profile and always kills its whole process tree and deletes the profile
+  (retrying while Windows holds file locks), also on failure or Ctrl+C; the
+  next run removes leftovers of a run that was killed outright.

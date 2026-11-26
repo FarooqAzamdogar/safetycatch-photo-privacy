@@ -28,7 +28,7 @@ import { buildPng, chunk, iccpChunk, itxtChunk, textChunk, timeChunk, ztxtChunk 
 import { buildTiff, richExif } from './helpers/tiff.ts';
 import { buildWebp, riffChunk } from './helpers/webp.ts';
 import { c2paStore } from './helpers/c2pa.ts';
-import { motionPhotoXmp, richXmp } from './helpers/xmp.ts';
+import { richXmp } from './helpers/xmp.ts';
 
 const kinds = (b: Uint8Array): string[] => parseJpeg(b).segments.map((s) => classifySegment(b, s).kind);
 

@@ -68,8 +68,9 @@ Credentials offline. This is what comes next.
   picture; small, turned or covered faces can be missed.
 - HEIC/AVIF: inspect only in the CLI; in the app, conversion works only where
   the browser can decode the photo (Safari for HEIC).
-- The browser smoke test is automated for headless Chrome (23 checks passed on
-  Chrome 157). Firefox, Safari and real phones were not tested automatically;
+- The browser smoke test is automated for headless Chrome (32 checks passed on
+  Chrome 157, including offline use of the face finder and the C2PA checker
+  after their first download). Firefox, Safari and real phones were not tested automatically;
   manual testing on iOS and Android devices is still needed. Headless Edge did
   not start in our test environment.
 - Pixel-level hidden data (invisible watermarks, steganography) is out of scope.

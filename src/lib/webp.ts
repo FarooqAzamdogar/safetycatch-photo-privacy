@@ -11,7 +11,7 @@ import { fmt, stripText } from './messages.ts';
 import { describeTrailing, formatBytes } from './text.ts';
 import type { BlockKind, CollectedMetadata, RemovedItem, StripOptions, StripResult } from './types.ts';
 
-export interface RiffChunk {
+interface RiffChunk {
   fourcc: string;
   offset: number;
   dataOffset: number;
@@ -37,7 +37,7 @@ export const VP8X_FLAGS = {
 } as const;
 
 /** Chunks needed to display the picture. */
-export const WEBP_IMAGE_CHUNKS: ReadonlySet<string> = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF']);
+const WEBP_IMAGE_CHUNKS: ReadonlySet<string> = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF']);
 
 const MAX_CHUNKS = 100_000;
 
@@ -142,7 +142,7 @@ export function collectWebp(b: Uint8Array, c: CollectedMetadata): void {
   if (s.riffEnd < b.length) addTrailing(c, b, s.riffEnd);
 }
 
-export function webpOrientation(b: Uint8Array, s: WebpStructure): number | null {
+function webpOrientation(b: Uint8Array, s: WebpStructure): number | null {
   for (const ch of s.chunks) {
     if (ch.fourcc !== 'EXIF') continue;
     let data = b.subarray(ch.dataOffset, ch.dataOffset + ch.size);

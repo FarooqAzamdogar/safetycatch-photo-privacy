@@ -17,9 +17,9 @@ import {
 } from './bytes.ts';
 import type { GpsInfo } from './types.ts';
 
-export type IfdName = 'IFD0' | 'IFD1' | 'EXIF' | 'GPS' | 'INTEROP' | 'IFD2+';
+type IfdName = 'IFD0' | 'IFD1' | 'EXIF' | 'GPS' | 'INTEROP' | 'IFD2+';
 
-export type ExifValue =
+type ExifValue =
   | { kind: 'text'; text: string }
   | { kind: 'numbers'; values: number[] }
   | { kind: 'rationals'; values: [number, number][] }
@@ -52,7 +52,7 @@ const MAX_ENTRIES_PER_IFD = 1000;
 const MAX_VALUES = 1024;
 const MAX_TEXT_BYTES = 4096;
 
-export const TAG = {
+const TAG = {
   ImageDescription: 0x010e,
   Make: 0x010f,
   Model: 0x0110,
@@ -96,7 +96,7 @@ export const TAG = {
   DngCameraSerialNumber: 0xc62f,
 } as const;
 
-export const GPS_TAG = {
+const GPS_TAG = {
   LatitudeRef: 1,
   Latitude: 2,
   LongitudeRef: 3,
@@ -110,107 +110,6 @@ export const GPS_TAG = {
   ImgDirection: 17,
   DateStamp: 29,
 } as const;
-
-/** Names for common tags, used in detailed (JSON) output. */
-export const TAG_NAMES: Readonly<Record<number, string>> = {
-  0x0100: 'ImageWidth',
-  0x0101: 'ImageLength',
-  0x0103: 'Compression',
-  0x010e: 'ImageDescription',
-  0x010f: 'Make',
-  0x0110: 'Model',
-  0x0111: 'StripOffsets',
-  0x0112: 'Orientation',
-  0x0117: 'StripByteCounts',
-  0x011a: 'XResolution',
-  0x011b: 'YResolution',
-  0x0128: 'ResolutionUnit',
-  0x0131: 'Software',
-  0x0132: 'DateTime',
-  0x013b: 'Artist',
-  0x013c: 'HostComputer',
-  0x0201: 'JPEGInterchangeFormat',
-  0x0202: 'JPEGInterchangeFormatLength',
-  0x0213: 'YCbCrPositioning',
-  0x8298: 'Copyright',
-  0x829a: 'ExposureTime',
-  0x829d: 'FNumber',
-  0x8769: 'ExifIFDPointer',
-  0x8822: 'ExposureProgram',
-  0x8825: 'GPSInfoIFDPointer',
-  0x8827: 'ISOSpeedRatings',
-  0x9000: 'ExifVersion',
-  0x9003: 'DateTimeOriginal',
-  0x9004: 'DateTimeDigitized',
-  0x9010: 'OffsetTime',
-  0x9011: 'OffsetTimeOriginal',
-  0x9012: 'OffsetTimeDigitized',
-  0x9201: 'ShutterSpeedValue',
-  0x9202: 'ApertureValue',
-  0x9209: 'Flash',
-  0x920a: 'FocalLength',
-  0x927c: 'MakerNote',
-  0x9286: 'UserComment',
-  0x9290: 'SubSecTime',
-  0x9291: 'SubSecTimeOriginal',
-  0x9292: 'SubSecTimeDigitized',
-  0x9c9b: 'XPTitle',
-  0x9c9c: 'XPComment',
-  0x9c9d: 'XPAuthor',
-  0x9c9e: 'XPKeywords',
-  0x9c9f: 'XPSubject',
-  0xa000: 'FlashpixVersion',
-  0xa001: 'ColorSpace',
-  0xa002: 'PixelXDimension',
-  0xa003: 'PixelYDimension',
-  0xa005: 'InteropIFDPointer',
-  0xa420: 'ImageUniqueID',
-  0xa430: 'CameraOwnerName',
-  0xa431: 'BodySerialNumber',
-  0xa432: 'LensSpecification',
-  0xa433: 'LensMake',
-  0xa434: 'LensModel',
-  0xa435: 'LensSerialNumber',
-  0xa436: 'ImageTitle',
-  0xa437: 'Photographer',
-  0xa438: 'ImageEditor',
-  0xa439: 'CameraFirmware',
-  0xa43a: 'RAWDevelopingSoftware',
-  0xa43b: 'ImageEditingSoftware',
-  0xa43c: 'MetadataEditingSoftware',
-  0xc62f: 'CameraSerialNumber',
-};
-
-export const GPS_TAG_NAMES: Readonly<Record<number, string>> = {
-  0: 'GPSVersionID',
-  1: 'GPSLatitudeRef',
-  2: 'GPSLatitude',
-  3: 'GPSLongitudeRef',
-  4: 'GPSLongitude',
-  5: 'GPSAltitudeRef',
-  6: 'GPSAltitude',
-  7: 'GPSTimeStamp',
-  8: 'GPSSatellites',
-  9: 'GPSStatus',
-  10: 'GPSMeasureMode',
-  11: 'GPSDOP',
-  12: 'GPSSpeedRef',
-  13: 'GPSSpeed',
-  14: 'GPSTrackRef',
-  15: 'GPSTrack',
-  16: 'GPSImgDirectionRef',
-  17: 'GPSImgDirection',
-  18: 'GPSMapDatum',
-  27: 'GPSProcessingMethod',
-  28: 'GPSAreaInformation',
-  29: 'GPSDateStamp',
-  31: 'GPSHPositioningError',
-};
-
-export function tagName(ifd: IfdName, tag: number): string {
-  const name = ifd === 'GPS' ? GPS_TAG_NAMES[tag] : TAG_NAMES[tag];
-  return name ?? `0x${tag.toString(16).padStart(4, '0')}`;
-}
 
 /** Parses TIFF-structured EXIF data (starting at the "II"/"MM" byte-order mark). */
 export function parseTiff(b: Uint8Array): TiffParseResult {

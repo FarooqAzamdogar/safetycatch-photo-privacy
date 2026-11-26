@@ -5,7 +5,7 @@
 import { ParseError, decodeLatin1, decodeUtf16, decodeUtf8, inRange } from './bytes.ts';
 import type { CertificateName } from './types.ts';
 
-export interface Tlv {
+interface Tlv {
   tag: number;
   constructed: boolean;
   /** Offset of the tag byte. */
@@ -15,7 +15,7 @@ export interface Tlv {
   end: number;
 }
 
-export function readTlv(b: Uint8Array, o: number, limit = b.length): Tlv {
+function readTlv(b: Uint8Array, o: number, limit = b.length): Tlv {
   if (o + 2 > limit || !inRange(b, o, 2)) throw new ParseError('DER element is cut off', o);
   const tag = b[o]!;
   if ((tag & 0x1f) === 0x1f) throw new ParseError('DER multi-byte tags are not supported', o);
@@ -33,7 +33,7 @@ export function readTlv(b: Uint8Array, o: number, limit = b.length): Tlv {
   return { tag, constructed: (tag & 0x20) !== 0, offset: o, valueOffset: p, length: len, end: p + len };
 }
 
-export function children(b: Uint8Array, parent: Tlv, max = 256): Tlv[] {
+function children(b: Uint8Array, parent: Tlv, max = 256): Tlv[] {
   const out: Tlv[] = [];
   let o = parent.valueOffset;
   while (o < parent.end) {
@@ -45,7 +45,7 @@ export function children(b: Uint8Array, parent: Tlv, max = 256): Tlv[] {
   return out;
 }
 
-export function decodeOid(b: Uint8Array, t: Tlv): string {
+function decodeOid(b: Uint8Array, t: Tlv): string {
   const v = b.subarray(t.valueOffset, t.end);
   if (v.length === 0 || v.length > 64) return '';
   const first = v[0]!;

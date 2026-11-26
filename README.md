@@ -72,8 +72,13 @@ random source. Nothing of the covered area can be recovered from the result.
 ### Install it on your phone or computer
 
 The app must be opened once over HTTPS (or `http://localhost`) while online;
-it then stores everything it needs (about 24 MB, mostly the face-finding and
-credential-checking files) and works **fully offline** from then on.
+it then stores the app itself (about 0.15 MB) and works **fully offline** from
+then on. Its two large parts are downloaded only if you use them, once, from
+the app's own server, and are then stored for offline use as well: the face
+finder (about 15 MB, the first time you tap *Find faces automatically*) and
+the Content Credentials checker (about 9 MB, the first time a photo has
+credentials). The app says when this happens. To have both ready offline, use
+each of them once while you are online.
 
 - **Android (Chrome, Edge, Samsung Internet):** open the app, tap the menu (⋮)
   and choose **Install app** or **Add to Home screen**.
@@ -183,7 +188,9 @@ no analytics, no accounts and no remote code.
   with an inert local one and fails if the code changes, and the CSP and service
   worker would block it anyway. The browser smoke test confirms no request
   leaves the app's origin. `connect-src 'self'` is needed only to load the
-  app's own model and WebAssembly files.
+  app's own model and WebAssembly files. The face finder and the credential
+  checker are downloaded from the app's own server the first time they are
+  used (never from a CDN) and stored on the device.
 - **CLI:** reads and writes only the files you name. `fetch` is disabled at
   start-up, and the credential checker runs with all of its network features
   (remote manifests, certificate revocation checks) switched off.
@@ -203,6 +210,15 @@ Please read these; they matter.
   away, covered or partly visible ones. It is based on a model made for faces
   that fill a good part of the picture; the app also scans tiles of the photo to
   find smaller faces, but **always check the result yourself** before sharing.
+- **Automatic face finding needs WebAssembly SIMD** (Chrome and Edge 91+,
+  Firefox 89+, Safari and iOS 16.4+). On older browsers, such as Safari 16.0 to
+  16.3, the app says face finding is not available and does not download it;
+  you can still draw boxes by hand.
+- The face finder (about 15 MB) and the credential checker (about 9 MB) are
+  downloaded the first time they are used. If you first need them while
+  offline, they cannot be downloaded yet: draw boxes by hand, or connect once.
+  Phones can delete stored website data when storage runs low; the app then
+  downloads them again the next time.
 - **HEIC/AVIF** cannot be cleaned without conversion. The app converts to JPEG
   when the browser can open the photo (Safari can open HEIC; most other
   browsers cannot). The CLI only inspects them.
@@ -251,6 +267,7 @@ pnpm run build       # dist/app + dist/cli
 pnpm run check       # all three; must pass before a change is done
 pnpm run serve       # try the built app at http://localhost:8080
 pnpm run smoke       # optional: end-to-end test in headless Chrome/Edge (needs a browser; set CHROME_PATH if not found)
+pnpm run knip        # optional: unused files, exports and dependencies (Knip via pnpm dlx; also runs in CI on Linux)
 pnpm run demo-files  # writes synthetic demo photos to test-output/demo/ for trying the app and CLI
 ```
 

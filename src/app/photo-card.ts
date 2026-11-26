@@ -10,7 +10,8 @@ import { strip } from '../lib/strip.ts';
 import { describeEmbedded, formatBytes } from '../lib/text.ts';
 import type { EmbeddedImage, Finding, ImageFormat, InspectReport, Severity } from '../lib/types.ts';
 import { verify } from '../lib/verify.ts';
-import { loadC2pa } from './c2pa-browser.ts';
+import { addOnMegabytes } from './addons.ts';
+import { c2paNeedsDownload, loadC2pa } from './c2pa-browser.ts';
 import { announce, clear, h, uid } from './dom.ts';
 import { RedactionEditor } from './editor.ts';
 import { blobBytes, loadImage, renderClean, type LoadedImage } from './image-io.ts';
@@ -154,7 +155,8 @@ export async function createPhotoCard(file: File, opts: PhotoCardOptions): Promi
   if (report.contentCredentials) {
     const cc = report.contentCredentials;
     const signer = signerDisplayName(cc);
-    const status = h('div', { class: 'cc-status', role: 'status' }, h('p', { text: appText.credentialsChecking }));
+    const checking = h('p', { text: appText.credentialsChecking });
+    const status = h('div', { class: 'cc-status', role: 'status' }, checking);
     const section = h(
       'section',
       { class: 'credentials' },
@@ -167,6 +169,7 @@ export async function createPhotoCard(file: File, opts: PhotoCardOptions): Promi
     card.append(section);
     void (async () => {
       let v: C2paValidation;
+      if (await c2paNeedsDownload()) checking.textContent = fmt(appText.credentialsCheckingDownload, { size: addOnMegabytes('c2pa') });
       const mod = await loadC2pa();
       if (mod) v = await validateWithWasm(mod, MIME_TYPES[report.format], bytes);
       else v = { state: 'error', messages: [c2paText.couldNotCheck, c2paText.proves, c2paText.doesNotProve], trustChecked: false, codes: [] };

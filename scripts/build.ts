@@ -1,12 +1,13 @@
-// Builds the PWA (dist/app) and the CLI (dist/cli). Run with: npm run build
+// Builds the PWA (dist/app) and the CLI (dist/cli). Run with: pnpm run build
 //
 // Steps: bundle with esbuild, neutralize MediaPipe's usage logging, copy the
 // locally bundled WebAssembly and model files (checking the model's SHA-256),
 // draw icons, write the manifest, index.html (strings from the message
-// catalog), _headers (CSP), the service worker with its precache list, and
-// finally scan the output for any remote host names.
+// catalog), _headers (CSP), the service worker with its precache list of core
+// files and its two add-ons (face finder, credential checker: stored on first
+// use, never precached), and finally scan the output for any remote host names.
 
-import { build, type Plugin } from 'esbuild';
+import { build, type Metafile, type Plugin } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -81,6 +82,26 @@ async function sha256(file: string): Promise<string> {
   return createHash('sha256').update(await readFile(file)).digest('hex');
 }
 
+/** Megabytes (rounded) of the given files, for the "downloaded only once" notice. */
+async function megabytes(files: readonly string[]): Promise<number> {
+  let n = 0;
+  for (const f of files) n += (await stat(f)).size;
+  return Math.max(1, Math.round(n / 1e6));
+}
+
+/**
+ * The lazily loaded JavaScript chunk that holds one npm package (and nothing
+ * else), relative to dist/app. Fails if esbuild ever mixes app code into it.
+ */
+function packageChunk(metafile: Metafile, pkg: string): string {
+  const found = Object.entries(metafile.outputs).filter(([out, o]) => out.endsWith('.js') && Object.keys(o.inputs).some((i) => i.includes(`node_modules/${pkg}/`)));
+  if (found.length !== 1) throw new Error(`Expected one chunk for ${pkg}, found ${found.length}`);
+  const [out, o] = found[0]!;
+  const other = Object.keys(o.inputs).filter((i) => !i.includes(`node_modules/${pkg}/`));
+  if (other.length > 0) throw new Error(`The ${pkg} chunk also contains ${other.join(', ')}; it must stay a separate add-on`);
+  return path.relative(APP, path.join(ROOT, out)).split(path.sep).join('/');
+}
+
 async function main(): Promise<void> {
   const t0 = Date.now();
   await rm(DIST, { recursive: true, force: true });
@@ -88,7 +109,17 @@ async function main(): Promise<void> {
   await mkdir(CLI, { recursive: true });
 
   // 1. App bundle (code-split: face detection and C2PA load only when used).
-  await build({
+  const mpDir = path.join(ROOT, 'node_modules', '@mediapipe', 'tasks-vision', 'wasm');
+  // MediaPipe 1.2 ships two builds that differ only in how the loader is
+  // started (classic script or ES module); both need WebAssembly SIMD. The app
+  // uses the classic one (FilesetResolver.forVisionTasks without useModule).
+  const mpFiles = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
+  const c2paWasm = path.join(ROOT, 'node_modules', '@contentauth', 'c2pa-wasm', 'pkg', 'c2pa_bg.wasm');
+  const addOnMb = {
+    faces: await megabytes([...mpFiles.map((f) => path.join(mpDir, f)), MODEL_FILE]),
+    c2pa: await megabytes([c2paWasm]),
+  };
+  const app = await build({
     absWorkingDir: ROOT,
     entryPoints: { app: 'src/app/main.ts' },
     outdir: APP,
@@ -100,6 +131,8 @@ async function main(): Promise<void> {
     target: ['es2022', 'chrome109', 'safari16', 'firefox115'],
     chunkNames: 'chunks/[name]-[hash]',
     plugins: [mediapipeNoTelemetry],
+    define: { __AG_FACES_MB__: String(addOnMb.faces), __AG_C2PA_MB__: String(addOnMb.c2pa) },
+    metafile: true,
     legalComments: 'eof',
     logLevel: 'warning',
   });
@@ -113,13 +146,12 @@ async function main(): Promise<void> {
   });
 
   // 2. Local copies of WebAssembly and the model (no CDN at runtime).
-  const mpDir = path.join(ROOT, 'node_modules', '@mediapipe', 'tasks-vision', 'wasm');
   await mkdir(path.join(APP, 'vendor', 'mediapipe'), { recursive: true });
-  for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
+  for (const f of mpFiles) {
     await copyFile(path.join(mpDir, f), path.join(APP, 'vendor', 'mediapipe', f));
   }
   await mkdir(path.join(APP, 'vendor', 'c2pa'), { recursive: true });
-  await copyFile(path.join(ROOT, 'node_modules', '@contentauth', 'c2pa-wasm', 'pkg', 'c2pa_bg.wasm'), path.join(APP, 'vendor', 'c2pa', 'c2pa_bg.wasm'));
+  await copyFile(c2paWasm, path.join(APP, 'vendor', 'c2pa', 'c2pa_bg.wasm'));
   const modelHash = await sha256(MODEL_FILE);
   if (modelHash !== MODEL_SHA256) throw new Error(`Face model checksum mismatch: ${modelHash}`);
   await mkdir(path.join(APP, 'models'), { recursive: true });
@@ -155,13 +187,30 @@ async function main(): Promise<void> {
   const headerLines = Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`);
   await writeFile(path.join(APP, '_headers'), `/*\n${headerLines.join('\n')}\n/sw.js\n  Cache-Control: no-cache\n`);
 
-  // 4. Service worker with the precache list and a content-based version.
+  // 4. Service worker: it precaches the core files only. The two add-ons are
+  //    stored the first time they are used, each in a cache named after a hash
+  //    of its own files, so app updates do not download them again.
   const files = (await listFiles(APP)).filter((f) => f !== '_headers' && !f.endsWith('.map'));
-  const optional = files.filter((f) => f.startsWith('vendor/') || f.startsWith('models/'));
-  const core = files.filter((f) => !optional.includes(f));
-  const hash = createHash('sha256');
-  for (const f of files) hash.update(f).update(await readFile(path.join(APP, f)));
-  const version = `${VERSION}-${hash.digest('hex').slice(0, 12)}`;
+  const addOnFiles = {
+    faces: [packageChunk(app.metafile, '@mediapipe/tasks-vision'), ...mpFiles.map((f) => `vendor/mediapipe/${f}`), 'models/blaze_face_short_range.tflite'],
+    c2pa: [packageChunk(app.metafile, '@contentauth/c2pa-wasm'), 'vendor/c2pa/c2pa_bg.wasm'],
+  };
+  const inAddOn = new Set(Object.values(addOnFiles).flat());
+  for (const f of inAddOn) if (!files.includes(f)) throw new Error(`Add-on file missing from the build: ${f}`);
+  for (const f of files) {
+    if (/^(vendor|models)\//.test(f) && !inAddOn.has(f)) throw new Error(`${f} belongs to no add-on; large files must never be precached`);
+  }
+  const core = files.filter((f) => !inAddOn.has(f));
+  const digest = async (list: readonly string[]): Promise<string> => {
+    const hash = createHash('sha256');
+    for (const f of list) hash.update(f).update(await readFile(path.join(APP, f)));
+    return hash.digest('hex').slice(0, 12);
+  };
+  const version = `${VERSION}-${await digest(files)}`;
+  const addOns = {
+    faces: { version: await digest(addOnFiles.faces), files: addOnFiles.faces.map((f) => `./${f}`) },
+    c2pa: { version: await digest(addOnFiles.c2pa), files: addOnFiles.c2pa.map((f) => `./${f}`) },
+  };
   await build({
     absWorkingDir: ROOT,
     entryPoints: ['src/app/sw.ts'],
@@ -173,7 +222,7 @@ async function main(): Promise<void> {
     define: {
       __AG_VERSION__: JSON.stringify(version),
       __AG_CORE__: JSON.stringify(core.map((f) => `./${f}`)),
-      __AG_OPTIONAL__: JSON.stringify(optional.map((f) => `./${f}`)),
+      __AG_ADDONS__: JSON.stringify(addOns),
     },
     logLevel: 'warning',
   });
@@ -203,16 +252,14 @@ async function main(): Promise<void> {
   }
 
   // Summary
-  let coreBytes = 0;
-  let optionalBytes = 0;
-  for (const f of files) {
-    const size = (await stat(path.join(APP, f))).size;
-    if (optional.includes(f)) optionalBytes += size;
-    else coreBytes += size;
-  }
-  const mb = (n: number): string => `${(n / 1024 / 1024).toFixed(2)} MB`;
+  const bytes = async (list: readonly string[]): Promise<string> => {
+    let n = 0;
+    for (const f of list) n += (await stat(path.join(APP, f))).size;
+    return `${(n / 1024 / 1024).toFixed(2)} MiB`;
+  };
   console.log(`Built ActionGuard Photo ${version} in ${Date.now() - t0} ms`);
-  console.log(`  dist/app: ${core.length} core files (${mb(coreBytes)}), ${optional.length} offline add-on files (${mb(optionalBytes)})`);
+  console.log(`  dist/app: ${core.length} core files, precached (${await bytes(core)})`);
+  console.log(`  add-ons, stored on first use: face finder ${await bytes(addOnFiles.faces)}, credential checker ${await bytes(addOnFiles.c2pa)}`);
   console.log(`  dist/cli/ag-photo.js`);
 }
 

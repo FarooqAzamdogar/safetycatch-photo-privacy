@@ -2,16 +2,27 @@
 // BlazeFace short-range model (Apache-2.0), both served from this app's own
 // files: nothing is downloaded from a CDN. MediaPipe's built-in usage logging
 // is neutralized at build time (see scripts/build.ts) and is also blocked by
-// the Content Security Policy and the service worker.
+// the Content Security Policy and the service worker. The first time, the
+// face finder (about 15 MB) is downloaded and stored for offline use.
 
 import type { FaceDetector } from '@mediapipe/tasks-vision';
-import { fromTile, mergeDetections, padFace, tileGrid, tilePlan, type Detection } from '../lib/faces.ts';
+import { fromTile, mergeDetections, padFace, supportsWasmSimd, tileGrid, tilePlan, type Detection } from '../lib/faces.ts';
 import type { Rect } from '../lib/redact.ts';
+import { isStored } from './addons.ts';
+
+const FACE_WASM = 'vendor/mediapipe/vision_wasm_internal.wasm';
 
 let loading: Promise<FaceDetector | null> | null = null;
 
-export function loadFaceDetector(): Promise<FaceDetector | null> {
+/** True when finding faces will first download the face finder. */
+export async function faceFinderNeedsDownload(): Promise<boolean> {
+  return loading === null && supportsWasmSimd() && !(await isStored(FACE_WASM));
+}
+
+function loadFaceDetector(): Promise<FaceDetector | null> {
   loading ??= (async () => {
+    // Without WebAssembly SIMD the face finder cannot run: do not download it.
+    if (!supportsWasmSimd()) return null;
     try {
       const { FilesetResolver, FaceDetector: Detector } = await import('@mediapipe/tasks-vision');
       const base = new URL('vendor/mediapipe', document.baseURI).href;

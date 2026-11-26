@@ -19,7 +19,7 @@ const MAX_ITEMS = 10_000;
 const MAX_EXTENTS = 1000;
 const MAX_ITEM_BYTES = 16 << 20;
 
-export function readBoxes(b: Uint8Array, start: number, end: number): Box[] {
+function readBoxes(b: Uint8Array, start: number, end: number): Box[] {
   const out: Box[] = [];
   let o = start;
   while (o + 8 <= end) {

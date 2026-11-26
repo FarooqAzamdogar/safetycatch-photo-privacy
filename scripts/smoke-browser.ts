@@ -1,20 +1,22 @@
 // End-to-end smoke test of the built PWA in a real headless browser (Chrome
 // or Edge), driven through the Chrome DevTools Protocol. Not part of
-// `npm run check` (it needs a browser); run it with: npm run build && npm run smoke
+// `pnpm run check` (it needs a browser); run it with: pnpm run build && pnpm run smoke
 //
-// It checks: the app installs its service worker; it keeps working after the
-// web server is shut down (fully offline); it explains a synthetic photo; the
-// browser applies the EXIF orientation; lossless cleaning keeps orientation;
-// face detection (MediaPipe + BlazeFace) loads and runs offline; redaction
-// re-encodes and verifies; the C2PA WebAssembly SDK loads offline; no request
-// ever leaves the app's origin; and there are no CSP violations or errors.
+// It checks: the app installs its service worker, which stores only the core
+// app; the face finder and the C2PA WebAssembly SDK are downloaded on first use
+// (with a one-time notice) and stored; the app keeps working after the web
+// server is shut down (fully offline), including face detection and Content
+// Credentials checks; it explains a synthetic photo; the browser applies the
+// EXIF orientation; lossless cleaning keeps orientation; redaction re-encodes
+// and verifies; no request ever leaves the app's origin; there are no CSP
+// violations or errors; and the browser and its temporary profile are gone
+// afterwards (see scripts/browser.ts).
 
-import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startServer } from './serve.ts';
+import { launchBrowser } from './browser.ts';
+import { startServer, type RunningServer } from './serve.ts';
 import { app11Jumbf, app1Exif, app1Xmp, buildJpeg } from '../test/helpers/jpeg.ts';
 import { c2paStore } from '../test/helpers/c2pa.ts';
 import { richExif } from '../test/helpers/tiff.ts';
@@ -24,24 +26,6 @@ import { encodePng } from './icons.ts';
 import { makeSignedJpeg } from '../test/helpers/signed-photo.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-function findBrowser(): string {
-  const env = process.env['CHROME_PATH'];
-  const candidates = [
-    env,
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  for (const c of candidates) if (c && existsSync(c)) return c;
-  throw new Error('No Chrome or Edge found. Set CHROME_PATH.');
-}
 
 type Json = Record<string, unknown>;
 
@@ -81,39 +65,6 @@ class Cdp {
   }
 }
 
-function launch(browser: string, profile: string): Promise<{ proc: ChildProcess; wsUrl: string }> {
-  const proc = spawn(
-    browser,
-    [
-      '--headless=new',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profile}`,
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-extensions',
-      '--disable-background-networking',
-      '--disable-component-update',
-      '--disable-sync',
-      '--enable-unsafe-swiftshader',
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-  return new Promise((resolve, reject) => {
-    let buf = '';
-    const timer = setTimeout(() => reject(new Error('browser did not start')), 30000);
-    proc.stderr?.on('data', (d: Buffer) => {
-      buf += d.toString();
-      const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf);
-      if (m) {
-        clearTimeout(timer);
-        resolve({ proc, wsUrl: m[1]! });
-      }
-    });
-    proc.on('exit', () => reject(new Error(`browser exited early: ${buf.slice(-500)}`)));
-  });
-}
-
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 async function main(): Promise<void> {
@@ -122,26 +73,26 @@ async function main(): Promise<void> {
     results.push({ name, ok, detail });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   };
-  const work = mkdtempSync(path.join(tmpdir(), 'ag-photo-smoke-'));
-  const files = {
-    rotated: path.join(work, 'phone-photo.jpg'),
-    credentials: path.join(work, 'with-credentials.jpg'),
-    face: path.join(work, 'drawn-face.png'),
-    signed: path.join(work, 'signed.jpg'),
-  };
-  writeFileSync(files.signed, await makeSignedJpeg('Example Signed Camera Org'));
-  writeFileSync(files.face, encodePng(256, 256, drawFace(256)));
-  writeFileSync(files.rotated, buildJpeg({ width: 64, height: 48, meta: [app1Exif(richExif({ orientation: 6, thumbnail: buildJpeg({ width: 8, height: 8 }) })), app1Xmp(richXmp())] }));
-  writeFileSync(files.credentials, buildJpeg({ width: 64, height: 48, meta: app11Jumbf(c2paStore({ signer: { O: 'Example News Org' } })) }));
-
-  const server = await startServer(path.join(ROOT, 'dist', 'app'), 0, '127.0.0.1');
-  const appUrl = server.url.replace('localhost', '127.0.0.1');
-  const origin = new URL(appUrl).origin;
-  const browserPath = findBrowser();
-  const { proc, wsUrl } = await launch(browserPath, path.join(work, 'profile'));
-  const cdp = await Cdp.connect(wsUrl);
-  let serverClosed = false;
+  const browser = await launchBrowser('ag-photo-smoke-', ['--enable-unsafe-swiftshader']);
+  let server: RunningServer | null = null;
+  let conn: Cdp | null = null;
   try {
+    const files = {
+      rotated: path.join(browser.work, 'phone-photo.jpg'),
+      credentials: path.join(browser.work, 'with-credentials.jpg'),
+      face: path.join(browser.work, 'drawn-face.png'),
+      signed: path.join(browser.work, 'signed.jpg'),
+    };
+    writeFileSync(files.signed, await makeSignedJpeg('Example Signed Camera Org'));
+    writeFileSync(files.face, encodePng(256, 256, drawFace(256)));
+    writeFileSync(files.rotated, buildJpeg({ width: 64, height: 48, meta: [app1Exif(richExif({ orientation: 6, thumbnail: buildJpeg({ width: 8, height: 8 }) })), app1Xmp(richXmp())] }));
+    writeFileSync(files.credentials, buildJpeg({ width: 64, height: 48, meta: app11Jumbf(c2paStore({ signer: { O: 'Example News Org' } })) }));
+
+    server = await startServer(path.join(ROOT, 'dist', 'app'), 0, '127.0.0.1');
+    const appUrl = server.url.replace('localhost', '127.0.0.1');
+    const origin = new URL(appUrl).origin;
+    const cdp = await Cdp.connect(browser.wsUrl);
+    conn = cdp;
     const { targetId } = (await cdp.send('Target.createTarget', { url: 'about:blank' })) as { targetId: string };
     const { sessionId } = (await cdp.send('Target.attachToTarget', { targetId, flatten: true })) as { sessionId: string };
     const s = (method: string, params: Json = {}): Promise<Json> => cdp.send(method, params, sessionId);
@@ -172,25 +123,77 @@ async function main(): Promise<void> {
       await navigate();
       await waitFor(`document.readyState === 'complete'`, 15000);
     };
+    const pick = async (paths: string[]): Promise<void> => {
+      const { root } = (await s('DOM.getDocument')) as { root: { nodeId: number } };
+      const { nodeId } = (await s('DOM.querySelector', { nodeId: root.nodeId, selector: '#file-input' })) as { nodeId: number };
+      await s('DOM.setFileInputFiles', { nodeId, files: paths });
+    };
+    /** Every file in this origin's caches, as "cache-name /path". */
+    const stored = (): Promise<string[]> =>
+      evaluate<string[]>(`caches.keys().then(async (ks) => { const out = []; for (const k of ks) for (const r of await (await caches.open(k)).keys()) out.push(k + ' ' + new URL(r.url).pathname); return out; })`);
+    /** Records each one-time download notice the page shows (call again after a reload). */
+    const watchNotices = (): Promise<boolean> =>
+      evaluate<boolean>(
+        `(() => { window.agNotices = []; new MutationObserver(() => { for (const el of document.querySelectorAll('.cc-status, .editor-status')) { const t = el.textContent; if (t.includes('only once') && !window.agNotices.includes(t)) window.agNotices.push(t); } }).observe(document.body, { subtree: true, childList: true, characterData: true }); return true; })()`,
+      );
+    const notices = (): Promise<string[]> => evaluate<string[]>('window.agNotices');
+    /** Opens the editor of a photo card, presses "Find faces" and returns the final status. */
+    const findFacesIn = async (card: string): Promise<string> => {
+      await evaluate(`(() => { const c = [...${card}.querySelectorAll('.actions input[type=checkbox]')][1]; c.click(); })()`);
+      await waitFor(`${card}.querySelector('.editor canvas')`, 5000);
+      await evaluate(`${card}.querySelector('.editor .toolbar .button').click()`);
+      await waitFor(`(() => { const t = ${card}.querySelector('.editor-status')?.textContent ?? ''; return t.length > 0 && !t.startsWith('Looking'); })()`, 60000);
+      return evaluate<string>(`${card}.querySelector('.editor-status').textContent`);
+    };
 
-    // 1. Online first visit: the service worker installs and caches everything.
+    // 1. Online first visit: the service worker installs and stores the core app only.
     await load(() => s('Page.navigate', { url: appUrl }));
     check('page loads', await waitFor(`document.querySelector('h1')?.textContent === 'ActionGuard Photo'`));
     const swReady = await evaluate<boolean>(`navigator.serviceWorker.ready.then((r) => !!r.active)`);
     check('service worker installed', swReady);
-    await waitFor(`caches.keys().then(async (ks) => { for (const k of ks) { const c = await caches.open(k); if (await c.match('./models/blaze_face_short_range.tflite')) return true; } return false; })`, 30000);
+    await waitFor('navigator.serviceWorker.controller', 15000);
+    const installed = await stored();
+    const large = installed.filter((e) => /\/(vendor|models)\/|\/chunks\/(vision_bundle|c2pa)-/.test(e));
+    check('installing stores only the core app (no WebAssembly, model or add-on code)', installed.length > 0 && large.length === 0, `${installed.length} files stored${large.length ? `; unexpected: ${large.slice(0, 3).join(', ')}` : ''}`);
 
-    // 2. Shut the server down: from now on the app must work fully offline.
+    // 2. First use, still online: the face finder and the credential checker are
+    //    downloaded once, with a notice that gives their size, and stored.
+    await watchNotices();
+    await pick([files.face, files.signed]);
+    check('two photo cards appear', await waitFor(`document.querySelectorAll('.photo-card').length === 2`, 20000));
+    const firstFaces = await findFacesIn(`document.querySelectorAll('.photo-card')[0]`);
+    check('face finder downloads and runs on first use', /^Found [1-9]/.test(firstFaces), firstFaces);
+    const signedFirst = `document.querySelectorAll('.photo-card')[1]`;
+    await waitFor(`!${signedFirst}.querySelector('.cc-status')?.textContent?.includes('Checking')`, 30000);
+    const ccFirst = await evaluate<string>(`${signedFirst}.querySelector('.credentials').textContent`);
+    check('credential checker downloads and runs on first use', ccFirst.includes('The credentials are intact'), ccFirst.slice(0, 120));
+    const shown = await notices();
+    check(
+      'first use shows a one-time download notice with the size',
+      shown.some((t) => /face finder \(about \d+ MB\).*only once/.test(t)) && shown.some((t) => /checker \(about \d+ MB\).*only once/.test(t)),
+      shown.join(' | ').slice(0, 300),
+    );
+    const want = ['vision_wasm_internal.wasm', 'blaze_face_short_range.tflite', 'c2pa_bg.wasm'];
+    let addOns: string[] = [];
+    const storedBy = Date.now() + 30000;
+    while (Date.now() < storedBy) {
+      addOns = (await stored()).filter((e) => /^ag-photo-(faces|c2pa)-/.test(e));
+      if (want.every((w) => addOns.some((e) => e.endsWith(w)))) break;
+      await sleep(250);
+    }
+    check('add-ons are stored in their own caches after first use', want.every((w) => addOns.some((e) => e.endsWith(w))), `${addOns.length} add-on files`);
+
+    // 3. Shut the server down: from now on the app must work fully offline.
     await server.close();
-    serverClosed = true;
+    server = null;
+    const offlineFrom = cdp.events.length;
     await load(() => s('Page.reload', { ignoreCache: false }));
     check('works offline after the server is gone', await waitFor(`document.querySelector('h1')?.textContent === 'ActionGuard Photo'`, 15000));
     check('page is controlled by the service worker', await evaluate<boolean>(`Boolean(navigator.serviceWorker.controller)`));
+    await watchNotices();
 
-    // 3. Pick two photos.
-    const { root } = (await s('DOM.getDocument')) as { root: { nodeId: number } };
-    const { nodeId } = (await s('DOM.querySelector', { nodeId: root.nodeId, selector: '#file-input' })) as { nodeId: number };
-    await s('DOM.setFileInputFiles', { nodeId, files: [files.rotated, files.credentials, files.face, files.signed] });
+    // 4. Pick four photos (offline from here on).
+    await pick([files.rotated, files.credentials, files.face, files.signed]);
     check('four photo cards appear', await waitFor(`document.querySelectorAll('.photo-card').length === 4`, 20000));
     await screenshot('1-what-it-reveals', '.photo-card');
     const card1 = `document.querySelectorAll('.photo-card')[0]`;
@@ -201,7 +204,7 @@ async function main(): Promise<void> {
     const thumb = await evaluate<[number, number]>(`(() => { const i = ${card1}.querySelector('img.thumb'); return [i.naturalWidth, i.naturalHeight]; })()`);
     check('browser applies EXIF orientation (64x48 stored, 48x64 shown)', thumb[0] === 48 && thumb[1] === 64, thumb.join('x'));
 
-    // 4. Lossless clean keeps the orientation.
+    // 5. Lossless clean keeps the orientation.
     await evaluate(`${card1}.querySelector('.actions .button.primary').click()`);
     check('lossless clean verifies', await waitFor(`${card1}.querySelector('.result .verify.ok')`, 15000));
     const out1 = await evaluate<[number, number]>(
@@ -209,13 +212,13 @@ async function main(): Promise<void> {
     );
     check('cleaned photo is still upright', out1[0] === 48 && out1[1] === 64, out1.join('x'));
 
-    // 5. Face detection loads offline and runs; then redaction re-encodes.
+    // 6. Face detection loads offline and runs; then redaction re-encodes.
     await evaluate(`(() => { const c = [...${card1}.querySelectorAll('.actions input[type=checkbox]')][1]; c.click(); })()`);
     check('editor opens', await waitFor(`${card1}.querySelector('.editor canvas')`, 5000));
     await evaluate(`${card1}.querySelector('.editor .toolbar .button').click()`);
     await waitFor(`(() => { const t = ${card1}.querySelector('.editor-status')?.textContent ?? ''; return t.length > 0 && !t.startsWith('Looking'); })()`, 60000);
     const faceStatus = await evaluate<string>(`${card1}.querySelector('.editor-status').textContent`);
-    check('face detector loads and runs offline', !faceStatus.includes('not available'), faceStatus);
+    check('face detector loads and runs offline', /^(Found [1-9]|No faces found)/.test(faceStatus), faceStatus);
     await evaluate(`[...${card1}.querySelectorAll('.editor .toolbar .button')][1].click()`);
     check('a box can be added with a button', await waitFor(`${card1}.querySelectorAll('.box-list li').length === 1`, 5000));
     await evaluate(`${card1}.querySelector('.actions > .button.primary').click()`);
@@ -229,35 +232,39 @@ async function main(): Promise<void> {
     await screenshot('2-editor-and-result', '.photo-card .editor');
     await screenshot('3-cleaned-copy', '.photo-card .result');
 
-    // 5b. Positive detection on a synthetic drawn face (no real person).
+    // 6b. Positive detection on a synthetic drawn face (no real person).
     const card3 = `document.querySelectorAll('.photo-card')[2]`;
-    await evaluate(`(() => { const c = [...${card3}.querySelectorAll('.actions input[type=checkbox]')][1]; c.click(); })()`);
-    await waitFor(`${card3}.querySelector('.editor canvas')`, 5000);
-    await evaluate(`${card3}.querySelector('.editor .toolbar .button').click()`);
-    await waitFor(`(() => { const t = ${card3}.querySelector('.editor-status')?.textContent ?? ''; return t.length > 0 && !t.startsWith('Looking'); })()`, 60000);
-    const drawnStatus = await evaluate<string>(`${card3}.querySelector('.editor-status').textContent`);
+    const drawnStatus = await findFacesIn(card3);
     const boxes3 = await evaluate<number>(`${card3}.querySelectorAll('.box-list li').length`);
     check('finds the face in a synthetic drawn portrait', /^Found [1-9]/.test(drawnStatus) && boxes3 >= 1, drawnStatus);
 
-    // 6. Content Credentials: the SDK loads offline and does not call a fake manifest valid.
+    // 7. Content Credentials: the SDK loads offline and does not call a fake manifest valid.
     await waitFor(`!${card2}.querySelector('.cc-status')?.textContent?.includes('Checking')`, 30000);
     const cc = await evaluate<string>(`${card2}.querySelector('.credentials').textContent`);
     check('shows who signed the credentials', cc.includes('signed by Example News Org'));
     check('a synthetic unsigned manifest is not reported as intact', !cc.includes('are intact'), cc.slice(0, 160));
 
-    // 6b. A genuinely signed photo (throwaway test certificate) checks out as intact in the browser.
+    // 7b. A genuinely signed photo (throwaway test certificate) checks out as intact in the browser.
     const card4 = `document.querySelectorAll('.photo-card')[3]`;
     await waitFor(`!${card4}.querySelector('.cc-status')?.textContent?.includes('Checking')`, 30000);
     const cc4 = await evaluate<string>(`${card4}.querySelector('.credentials').textContent`);
     await screenshot('4-content-credentials', '.photo-card:nth-of-type(4) .credentials');
     check('a genuinely signed photo is reported intact, without claiming the signer is trusted', cc4.includes('The credentials are intact') && cc4.includes('did not check the signer against an official trust list') && cc4.includes('Example Signed Camera Org'), cc4.slice(0, 200));
 
-    // 7. Network and console hygiene.
+    const again = await notices();
+    check('stored add-ons are reused offline (no second download notice)', again.length === 0, again.join(' | ').slice(0, 200));
+
+    // 8. Network and console hygiene.
     const requests = cdp.events.filter((e) => e.method === 'Network.requestWillBeSent').map((e) => String((e.params['request'] as Json)['url']));
     const foreign = requests.filter((u) => !u.startsWith(origin) && !u.startsWith('blob:') && !u.startsWith('data:'));
     check('no request leaves the app origin', foreign.length === 0, foreign.slice(0, 3).join(', '));
-    const wasmLoaded = cdp.events.some((e) => e.method === 'Network.responseReceived' && String((e.params['response'] as Json)['url']).endsWith('c2pa_bg.wasm'));
-    check('C2PA WebAssembly loaded from the offline cache', wasmLoaded);
+    const fromCache = (file: string): boolean =>
+      cdp.events.slice(offlineFrom).some((e) => {
+        const r = e.params['response'] as Json | undefined;
+        return e.method === 'Network.responseReceived' && String(r?.['url']).endsWith(file) && r?.['fromServiceWorker'] === true;
+      });
+    check('face finder WebAssembly loaded from the offline cache', fromCache('vision_wasm_internal.wasm'));
+    check('C2PA WebAssembly loaded from the offline cache', fromCache('c2pa_bg.wasm'));
     const problems = cdp.events
       .filter(
         (e) =>
@@ -277,18 +284,13 @@ async function main(): Promise<void> {
     const unexpected = problems.filter((p) => !p.includes('net::ERR') && !p.includes('Failed to load resource') && !p.includes('/vendor/mediapipe/'));
     check('no app errors, warnings or exceptions in the console', unexpected.length === 0, unexpected[0]?.slice(0, 300) ?? `${libraryLogs} MediaPipe library log line(s) ignored`);
   } finally {
-    cdp.close();
-    proc.kill();
-    if (!serverClosed) await server.close();
-    await sleep(500);
-    try {
-      rmSync(work, { recursive: true, force: true });
-    } catch {
-      /* the browser may still hold files on Windows */
-    }
+    conn?.close();
+    if (server) await server.close();
+    const left = await browser.close();
+    check('browser and its temporary profile are gone afterwards', left.length === 0, left.join('; ') || `no ${browser.name} process left, ${path.basename(browser.work)} deleted`);
   }
   const failed = results.filter((r) => !r.ok);
-  console.log(`\n${results.length - failed.length}/${results.length} smoke checks passed (${path.basename(browserPath)}).`);
+  console.log(`\n${results.length - failed.length}/${results.length} smoke checks passed (${browser.name}).`);
   if (failed.length > 0) process.exitCode = 1;
 }
 

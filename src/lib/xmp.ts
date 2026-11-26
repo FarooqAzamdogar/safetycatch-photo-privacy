@@ -39,7 +39,7 @@ export const NS = {
   plus: 'http://ns.useplus.org/ldf/xmp/1.0/',
 } as const;
 
-export interface XmpProperty {
+interface XmpProperty {
   ns: string;
   name: string;
   value: string;

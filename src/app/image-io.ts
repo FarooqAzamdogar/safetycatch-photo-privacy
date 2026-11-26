@@ -7,7 +7,7 @@
 import { redactImage, type Rect, type RedactStyle } from '../lib/redact.ts';
 
 /** iOS Safari refuses canvases larger than about 16.7 megapixels. */
-export const MAX_CANVAS_PIXELS = 16_777_216;
+const MAX_CANVAS_PIXELS = 16_777_216;
 
 export interface LoadedImage {
   img: HTMLImageElement;
@@ -31,7 +31,7 @@ export async function loadImage(blob: Blob): Promise<LoadedImage> {
   return { img, url, width: img.naturalWidth, height: img.naturalHeight };
 }
 
-export function fitWithin(width: number, height: number, maxPixels = MAX_CANVAS_PIXELS): { width: number; height: number; scale: number } {
+function fitWithin(width: number, height: number, maxPixels = MAX_CANVAS_PIXELS): { width: number; height: number; scale: number } {
   const pixels = width * height;
   if (pixels <= maxPixels) return { width, height, scale: 1 };
   const scale = Math.sqrt(maxPixels / pixels);

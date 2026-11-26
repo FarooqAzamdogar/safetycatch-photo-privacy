@@ -24,7 +24,7 @@ export interface Io {
 }
 
 /** ag-photo never uses the network. Make sure no dependency can either. */
-export function disableNetwork(): void {
+function disableNetwork(): void {
   const blocked = (): Promise<never> => Promise.reject(new TypeError(`${CLI_NAME} does not use the network`));
   Object.defineProperty(globalThis, 'fetch', { value: blocked, configurable: true, writable: true });
 }

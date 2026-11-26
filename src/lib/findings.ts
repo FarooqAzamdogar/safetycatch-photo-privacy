@@ -32,7 +32,7 @@ const GCONTAINER_ITEM = 'http://ns.google.com/photos/1.0/container/item/';
 const MAX_VALUES_PER_FINDING = 12;
 
 /** Text that looks like AI image-generation settings (Stable Diffusion style). */
-export function looksLikeAiParameters(text: string): boolean {
+function looksLikeAiParameters(text: string): boolean {
   const t = text.slice(0, 20000);
   return t.includes('Negative prompt:') || (t.includes('Steps:') && (t.includes('Sampler:') || t.includes('CFG scale:')));
 }

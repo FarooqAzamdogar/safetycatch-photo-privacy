@@ -3,8 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { CSP_DIRECTIVES, CSP_HEADER, CSP_META } from '../src/app/csp.ts';
-import { cacheName, classifyRequest, staleCaches } from '../src/app/sw-logic.ts';
-import { fromTile, iou, mergeDetections, padFace, tileGrid, tilePlan } from '../src/lib/faces.ts';
+import { addOnCacheFor, addOnCaches, cacheName, classifyRequest, staleCaches } from '../src/app/sw-logic.ts';
+import { fromTile, iou, mergeDetections, padFace, supportsWasmSimd, tileGrid, tilePlan } from '../src/lib/faces.ts';
 import { appText, cliText, findingText, fmt } from '../src/lib/messages.ts';
 import { centerBox, hitTest, keepInside, keyToAction, keyboardStep, moveRect, rectFromPoints, resizeRect, MIN_BOX } from '../src/lib/rects.ts';
 import { clampRect, defaultBlockSize, expandRect, fillRegion, pixelateRegion, redactImage, type RgbaImage } from '../src/lib/redact.ts';
@@ -166,7 +166,29 @@ describe('service worker policy and CSP', () => {
     assert.equal(classifyRequest('https://cdn.example/lib.js', o, 'GET', 'no-cors'), 'block');
     assert.equal(classifyRequest('https://app.example/upload', o, 'POST', 'cors'), 'block');
     assert.equal(classifyRequest('not a url', o, 'GET', 'cors'), 'block');
-    assert.deepEqual(staleCaches(['ag-photo-1', 'ag-photo-2', 'other'], cacheName('2')), ['ag-photo-1']);
+    assert.deepEqual(staleCaches(['ag-photo-1', 'ag-photo-2', 'other'], [cacheName('2')]), ['ag-photo-1']);
+  });
+
+  it('keeps large add-ons in their own caches, stored on first use and kept across app updates', () => {
+    const addOns = {
+      faces: { version: 'f1', files: ['./vendor/mediapipe/vision_wasm_internal.wasm', './models/blaze_face_short_range.tflite'] },
+      c2pa: { version: 'c1', files: ['./vendor/c2pa/c2pa_bg.wasm'] },
+    };
+    const map = addOnCaches(addOns, 'https://app.example/photo/sw.js');
+    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/mediapipe/vision_wasm_internal.wasm?v=2#x'), 'ag-photo-faces-f1');
+    assert.equal(addOnCacheFor(map, 'https://app.example/photo/vendor/c2pa/c2pa_bg.wasm'), 'ag-photo-c2pa-c1');
+    assert.equal(addOnCacheFor(map, 'https://app.example/photo/app.js'), undefined);
+    assert.equal(addOnCacheFor(map, 'https://app.example/vendor/c2pa/c2pa_bg.wasm'), undefined, 'outside the app scope');
+    // An app update keeps add-on caches whose files did not change and drops the rest.
+    const keep = [cacheName('0.1.0-new'), ...map.values()];
+    const keys = ['ag-photo-0.1.0-old', 'ag-photo-0.1.0-new', 'ag-photo-faces-f1', 'ag-photo-faces-f0', 'ag-photo-c2pa-c1', 'other-app'];
+    assert.deepEqual(staleCaches(keys, keep), ['ag-photo-0.1.0-old', 'ag-photo-faces-f0']);
+  });
+
+  it('checks for WebAssembly SIMD before downloading the face finder', () => {
+    assert.equal(supportsWasmSimd(), true, 'Node 22+ has WebAssembly SIMD');
+    assert.equal(supportsWasmSimd({ validate: () => false }), false);
+    assert.equal(supportsWasmSimd({ validate: () => { throw new Error('no'); } }), false);
   });
 
   it('the CSP allows no other origins, no inline code and no eval', () => {

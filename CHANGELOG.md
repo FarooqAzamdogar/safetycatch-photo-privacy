@@ -8,8 +8,44 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The app no longer downloads the face finder (about 15 MB) and the Content
+  Credentials checker (about 9 MB) when it is installed. Installing now
+  stores only the core app (0.14 MB instead of 23.6 MB; about 53 KiB with
+  Brotli instead of 5.2 MiB). Each add-on is downloaded from the app's own
+  server the first time it is used, with a one-time notice that gives its
+  size, and is then stored in its own cache for offline use; app updates
+  that do not change an add-on keep the stored copy. If the first use
+  happens offline, the app says the face finder could not be downloaded.
+- Face finding first checks that the browser supports WebAssembly SIMD
+  (needed by MediaPipe 1.2's only builds), so browsers without it do not
+  download 15 MB they cannot run.
+- The service worker stores new files while the page reads them, instead of
+  holding a whole response in memory first.
+- The browser smoke test (`pnpm run smoke`) checks the new first-use and
+  offline behaviour (32 checks, was 23), always kills the browser's whole
+  process tree and deletes its temporary profile (with retries for Windows
+  file locks), also on failure or Ctrl+C, and removes leftovers of an earlier
+  run that was killed outright. Earlier runs could leave headless browsers
+  running.
+- TypeScript now reports unused locals and parameters
+  (`noUnusedLocals`, `noUnusedParameters`); `pnpm run check` uses
+  `node --run test` instead of `npm test`.
+
 - Switched from npm to pnpm 11 (`packageManager: pnpm@11.29.0`, `pnpm-lock.yaml`). pnpm keeps one shared copy of each package on disk and hard-links it into every project, which cut the suite's dependency footprint on a development PC. pnpm 11 is used because it is plain JavaScript; pnpm 12 ships an unsigned native executable. Dependency install scripts are not allowed to run (`pnpm-workspace.yaml`). Package scripts chain with `node --run`.
 - CI uses `pnpm/action-setup` and current pinned versions of `actions/checkout` and `actions/setup-node`.
+
+### Added
+
+- `pnpm run knip` (Knip 6 via `pnpm dlx`, with `KNIP_DISABLE_RAW_TRANSFER=1`
+  for low-memory PCs) and a Knip job in CI on Linux.
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) with measured before/after sizes.
+
+### Removed
+
+- Unused code found by Knip: the unused library entry file `src/lib/index.ts`,
+  unused helpers (`u8`, `view`, `encodeUtf8`, `put16be`, `isAiKeyword`,
+  `tagName` with its two tag-name tables), and `export` from 40 names used
+  only inside their own file.
 
 ## [0.1.0] - 2026-11-26
 

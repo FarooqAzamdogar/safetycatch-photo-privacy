@@ -21,7 +21,8 @@ pnpm run check      # typecheck + tests + build; must pass before you open a PR
 | `pnpm test` | `node --test "test/**/*.test.ts"` |
 | `pnpm run build` | writes `dist/app` (PWA) and `dist/cli/ag-photo.js` |
 | `pnpm run serve` | serves `dist/app` on http://localhost:8080 |
-| `pnpm run smoke` | end-to-end test of the built app in headless Chrome/Edge (optional; set `CHROME_PATH` if needed) |
+| `pnpm run smoke` | end-to-end test of the built app in headless Chrome/Edge (optional; set `CHROME_PATH` if needed). It always closes the browser and deletes its temporary profile; never run two at once |
+| `pnpm run knip` | finds unused files, exports and dependencies (Knip 6 via `pnpm dlx`; CI runs it on Linux) |
 | `pnpm run ag-photo -- <args>` | runs the built CLI |
 
 ## Layout

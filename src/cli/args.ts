@@ -2,7 +2,7 @@
 
 import { CLI_NAME, cliText, fmt } from '../lib/messages.ts';
 
-export type Command = 'inspect' | 'strip' | 'verify' | 'help' | 'version';
+type Command = 'inspect' | 'strip' | 'verify' | 'help' | 'version';
 
 export interface CliOptions {
   command: Command;

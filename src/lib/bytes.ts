@@ -36,11 +36,6 @@ export function inRange(b: Uint8Array, offset: number, length: number): boolean 
   );
 }
 
-export function u8(b: Uint8Array, o: number): number {
-  checkRange(b, o, 1);
-  return b[o]!;
-}
-
 export function u16be(b: Uint8Array, o: number): number {
   checkRange(b, o, 2);
   return (b[o]! << 8) | b[o + 1]!;
@@ -103,12 +98,6 @@ export function asciiAt(b: Uint8Array, o: number, s: string): boolean {
   return true;
 }
 
-/** Bounds-checked view (no copy). */
-export function view(b: Uint8Array, o: number, len: number): Uint8Array {
-  checkRange(b, o, len);
-  return b.subarray(o, o + len);
-}
-
 export function concatBytes(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   let total = 0;
   for (const p of parts) total += p.length;
@@ -141,10 +130,6 @@ export function decodeUtf16(b: Uint8Array, littleEndian: boolean): string {
     s += String.fromCharCode(code);
   }
   return s;
-}
-
-export function encodeUtf8(s: string): Uint8Array<ArrayBuffer> {
-  return new TextEncoder().encode(s);
 }
 
 /** Index of the first zero byte at or after `start`, or -1 if none before `end`. */
@@ -181,12 +166,6 @@ export function cleanText(s: string, max = 200): string {
   }
   out = out.trimEnd();
   return out.length > max ? `${out.slice(0, max)}…` : out;
-}
-
-/** Writes a 16-bit big-endian value. */
-export function put16be(out: Uint8Array, o: number, v: number): void {
-  out[o] = (v >>> 8) & 0xff;
-  out[o + 1] = v & 0xff;
 }
 
 export function put32be(out: Uint8Array, o: number, v: number): void {

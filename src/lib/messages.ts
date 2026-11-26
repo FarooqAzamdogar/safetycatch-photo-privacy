@@ -5,7 +5,7 @@
 
 import type { FindingId, Severity } from './types.ts';
 
-export const APP_NAME = 'ActionGuard Photo';
+const APP_NAME = 'ActionGuard Photo';
 export const CLI_NAME = 'ag-photo';
 
 /** Fills {placeholders}. Unknown placeholders are left as they are. */
@@ -402,6 +402,7 @@ export const appText = {
   hiddenPreviewsNote: 'These are stored inside the file. They may show parts you cropped out.',
   credentialsHeading: 'Content Credentials',
   credentialsChecking: 'Checking the credentials…',
+  credentialsCheckingDownload: 'Checking the credentials… First, the checker (about {size} MB) is downloaded. This happens only once.',
   actionsHeading: 'Choose what to do',
   actionRemove: 'Remove hidden information (recommended)',
   actionRemoveNote: 'Location, dates, camera details, hidden previews and other hidden data will be removed.',
@@ -414,9 +415,11 @@ export const appText = {
   editorCanvasLabel: 'Photo editor. Boxes drawn here will be covered.',
   findFaces: 'Find faces automatically',
   findingFaces: 'Looking for faces on this device…',
+  findingFacesDownload: 'Looking for faces… First, the face finder (about {size} MB) is downloaded. This happens only once.',
   facesFound: 'Found {count} face(s). Check the picture: some faces may be missed.',
   noFacesFound: 'No faces found. Faces that are small, turned away or covered may be missed. Add boxes by hand if needed.',
   facesUnavailable: 'Automatic face finding is not available on this device. You can still draw boxes by hand.',
+  facesDownloadFailed: 'The face finder could not be downloaded. Connect to the internet and try again. You can still draw boxes by hand.',
   facesWarning: 'Automatic face finding can miss faces. Always check before you share.',
   addBox: 'Add box',
   removeBox: 'Remove selected box',
@@ -457,7 +460,7 @@ export const appText = {
   aboutLimits2: 'It cannot protect photos you already posted or sent.',
   aboutLimits3: 'Automatic face finding can miss faces. Always check the result before sharing.',
   networkNote: 'Network use: none. This app works offline and never uploads your photos.',
-  offlineReady: 'Ready to work offline.',
+  offlineReady: 'Ready to work offline. Face finding and credential checks download once, the first time you use them.',
   footerLicense: 'Open source (Apache-2.0).',
   versionLabel: 'Version {version}',
 } as const;

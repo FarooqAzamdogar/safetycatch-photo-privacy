@@ -15,7 +15,7 @@ import { fmt, stripText } from './messages.ts';
 import { describeTrailing, formatBytes } from './text.ts';
 import type { BlockKind, CollectedMetadata, RemovedItem, StripOptions, StripResult } from './types.ts';
 
-export interface PngChunk {
+interface PngChunk {
   type: string;
   offset: number;
   dataOffset: number;
@@ -34,7 +34,7 @@ export interface PngStructure {
 }
 
 /** Chunks needed to display the picture correctly. Everything else is removed. */
-export const PNG_IMAGE_CHUNKS: ReadonlySet<string> = new Set([
+const PNG_IMAGE_CHUNKS: ReadonlySet<string> = new Set([
   'IHDR',
   'PLTE',
   'IDAT',
@@ -68,7 +68,7 @@ function isChunkType(s: string): boolean {
 }
 
 /** Critical chunks have an upper-case first letter and must not be dropped. */
-export function isCriticalChunk(type: string): boolean {
+function isCriticalChunk(type: string): boolean {
   const c = type.charCodeAt(0);
   return c >= 65 && c <= 90;
 }
@@ -142,12 +142,6 @@ async function inflateText(data: Uint8Array, c: CollectedMetadata, what: string)
   if (r.failed) warn(c, `${what}: compressed text is damaged`);
   if (r.truncated) warn(c, `${what}: compressed text is very large; only the start was read`);
   return r.bytes;
-}
-
-const AI_KEYWORDS = new Set(['parameters', 'prompt', 'workflow', 'dream', 'sd-metadata', 'invokeai_metadata', 'invokeai_graph', 'generation_data', 'negative_prompt']);
-
-export function isAiKeyword(keyword: string): boolean {
-  return AI_KEYWORDS.has(keyword.toLowerCase());
 }
 
 function handleText(c: CollectedMetadata, keyword: string, text: string): void {
@@ -259,7 +253,7 @@ function chunkBytes(type: string, data: Uint8Array): Uint8Array {
 }
 
 /** Orientation (1-8) from an eXIf chunk, or null. */
-export function pngOrientation(b: Uint8Array, s: PngStructure): number | null {
+function pngOrientation(b: Uint8Array, s: PngStructure): number | null {
   for (const ch of s.chunks) {
     if (ch.type !== 'eXIf') continue;
     let data = b.subarray(ch.dataOffset, ch.dataOffset + ch.length);

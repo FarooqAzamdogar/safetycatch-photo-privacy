@@ -35,7 +35,7 @@ export const EXTENSIONS: Readonly<Record<ImageFormat, string>> = {
 export const LOSSLESS_FORMATS: readonly ImageFormat[] = ['jpeg', 'png', 'webp'];
 
 /** Brands listed in an ISO-BMFF "ftyp" box (major brand first). */
-export function isoBrands(b: Uint8Array): string[] {
+function isoBrands(b: Uint8Array): string[] {
   if (!asciiAt(b, 4, 'ftyp') || !inRange(b, 0, 16)) return [];
   const size = Math.min(u32be(b, 0), b.length, 4096);
   const brands = [ascii(b, 8, 4)];
