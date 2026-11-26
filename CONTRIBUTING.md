@@ -11,18 +11,18 @@ needed: everything is TypeScript, run directly by Node's type stripping, and
 bundled with esbuild.
 
 ```sh
-npm ci
-npm run check      # typecheck + tests + build; must pass before you open a PR
+pnpm install --frozen-lockfile
+pnpm run check      # typecheck + tests + build; must pass before you open a PR
 ```
 
 | Script | What it does |
 |---|---|
-| `npm run typecheck` | `tsc --noEmit` for the app, CLI and library, plus the service worker config |
-| `npm test` | `node --test "test/**/*.test.ts"` |
-| `npm run build` | writes `dist/app` (PWA) and `dist/cli/ag-photo.js` |
-| `npm run serve` | serves `dist/app` on http://localhost:8080 |
-| `npm run smoke` | end-to-end test of the built app in headless Chrome/Edge (optional; set `CHROME_PATH` if needed) |
-| `npm run ag-photo -- <args>` | runs the built CLI |
+| `pnpm run typecheck` | `tsc --noEmit` for the app, CLI and library, plus the service worker config |
+| `pnpm test` | `node --test "test/**/*.test.ts"` |
+| `pnpm run build` | writes `dist/app` (PWA) and `dist/cli/ag-photo.js` |
+| `pnpm run serve` | serves `dist/app` on http://localhost:8080 |
+| `pnpm run smoke` | end-to-end test of the built app in headless Chrome/Edge (optional; set `CHROME_PATH` if needed) |
+| `pnpm run ag-photo -- <args>` | runs the built CLI |
 
 ## Layout
 
@@ -60,7 +60,7 @@ docs/         architecture and design notes
 - **Dependencies:** avoid new runtime dependencies. If one is truly needed it
   must be pure JS/WASM, permissively licensed (MIT, BSD, ISC, Apache-2.0,
   CC0), maintained, pinned with `npm install --save-exact`, justified in the
-  README "Dependencies" table, recorded in NOTICE, and `npm audit --omit=dev`
+  README "Dependencies" table, recorded in NOTICE, and `pnpm audit --prod`
   must be clean. No non-commercial models or data.
 - **Tests:** add tests with every change. Fixtures are generated in
   `test/helpers/` — no real photos, no real people, no copyrighted images,
@@ -87,6 +87,6 @@ and placeholders (`{name}`) intact.
 ## Reviews
 
 Pull requests need one maintainer review. Reviewers check: tests and
-`npm run check` pass, hostile-input handling, no new network access, strings in
+`pnpm run check` pass, hostile-input handling, no new network access, strings in
 the catalog, accessibility (keyboard, focus, labels, contrast), and honest
 wording (no promises we cannot keep).

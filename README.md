@@ -85,9 +85,9 @@ credential-checking files) and works **fully offline** from then on.
 ### Run the app locally
 
 ```sh
-npm ci
-npm run build          # writes dist/app (the PWA) and dist/cli (the CLI)
-npm run serve          # serves dist/app at http://localhost:8080
+pnpm install --frozen-lockfile
+pnpm run build          # writes dist/app (the PWA) and dist/cli (the CLI)
+pnpm run serve          # serves dist/app at http://localhost:8080
 ```
 
 Open <http://localhost:8080> in a browser. To host it, upload the contents of
@@ -98,7 +98,7 @@ settings. The same policy is also in the page's `<meta>` tag.
 
 ## Using the command line (`ag-photo`)
 
-Needs Node.js 22.18 or newer. After `npm ci && npm run build`:
+Needs Node.js 22.18 or newer. After `pnpm install --frozen-lockfile && pnpm run build`:
 
 ```sh
 node dist/cli/ag-photo.js inspect photo.jpg                 # what does it reveal?
@@ -227,7 +227,7 @@ Please read these; they matter.
 
 ## Dependencies
 
-Runtime dependencies (pinned to exact versions; `npm audit --omit=dev` on
+Runtime dependencies (pinned to exact versions; `pnpm audit --prod` on
 2026-11-26: **0 vulnerabilities**):
 
 | Package | Version | License | Why it is needed |
@@ -244,14 +244,14 @@ dependencies. Development tools: `typescript` 7.0.2, `esbuild` 0.28.2,
 ## Development
 
 ```sh
-npm ci
-npm run typecheck   # tsc (app/CLI/lib and the service worker)
-npm test            # node --test on TypeScript (no build needed)
-npm run build       # dist/app + dist/cli
-npm run check       # all three; must pass before a change is done
-npm run serve       # try the built app at http://localhost:8080
-npm run smoke       # optional: end-to-end test in headless Chrome/Edge (needs a browser; set CHROME_PATH if not found)
-npm run demo-files  # writes synthetic demo photos to test-output/demo/ for trying the app and CLI
+pnpm install --frozen-lockfile
+pnpm run typecheck   # tsc (app/CLI/lib and the service worker)
+pnpm test            # node --test on TypeScript (no build needed)
+pnpm run build       # dist/app + dist/cli
+pnpm run check       # all three; must pass before a change is done
+pnpm run serve       # try the built app at http://localhost:8080
+pnpm run smoke       # optional: end-to-end test in headless Chrome/Edge (needs a browser; set CHROME_PATH if not found)
+pnpm run demo-files  # writes synthetic demo photos to test-output/demo/ for trying the app and CLI
 ```
 
 Please try the tools with the synthetic demo photos rather than your own
